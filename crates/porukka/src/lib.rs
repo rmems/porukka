@@ -33,32 +33,10 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
-    /// Show collaboration status from the shared lease store.
-    Status,
-    /// List collaboration participants (alias for status).
-    Jobs,
-    /// Validate and run a git command under safety policy.
-    GitSafe {
-        /// Optional expected branch; mutating subcommands verify before running.
-        #[arg(long)]
-        expected_branch: Option<String>,
-
-        /// Repository working tree (default: current directory).
-        #[arg(long)]
-        repo: Option<PathBuf>,
-
-        /// Git arguments after the subcommand (e.g., push --force-with-lease origin main).
-        #[arg(required = true, trailing_var_arg = true, allow_hyphen_values = true)]
-        args: Vec<String>,
-    },
-
-    /// Validate and run a GitHub CLI command under safety policy.
-    GhSafe {
-        /// gh arguments (e.g., pr create --title "Fix").
-        #[arg(required = true, trailing_var_arg = true, allow_hyphen_values = true)]
-        args: Vec<String>,
-    },
-
+    #[command(flatten)]
+    Report(ReportCommand),
+    #[command(flatten)]
+    Host(HostCommand),
     /// Process supervisor: spawn with timeouts, process-group isolation, and max-parallel.
     Supervisor {
         #[command(subcommand)]
@@ -84,6 +62,19 @@ enum Command {
         action: coord::CoordAction,
     },
 
+    /// Collaboration status view over the shared lease store (not a second store).
+    Watchlist {
+        #[command(subcommand)]
+        action: watchlist::WatchlistAction,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum ReportCommand {
+    /// Show collaboration status from the shared lease store.
+    Status,
+    /// List collaboration participants (alias for status).
+    Jobs,
     /// Classify PR status checks (Class A/B/C) for companion-skill monitoring.
     Ci {
         #[command(subcommand)]
@@ -94,6 +85,31 @@ enum Command {
     Attribution {
         #[command(subcommand)]
         action: AttributionAction,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum HostCommand {
+    /// Validate and run a git command under safety policy.
+    GitSafe {
+        /// Optional expected branch; mutating subcommands verify before running.
+        #[arg(long)]
+        expected_branch: Option<String>,
+
+        /// Repository working tree (default: current directory).
+        #[arg(long)]
+        repo: Option<PathBuf>,
+
+        /// Git arguments after the subcommand (e.g., push --force-with-lease origin main).
+        #[arg(required = true, trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+
+    /// Validate and run a GitHub CLI command under safety policy.
+    GhSafe {
+        /// gh arguments (e.g., pr create --title "Fix").
+        #[arg(required = true, trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
     },
 
     /// Dispatch a Claude Code hook event from JSON on stdin.
@@ -107,12 +123,6 @@ enum Command {
         /// Executable the hook should invoke (default: `PORUKKA_BIN`, then the invoked command on `PATH`).
         #[arg(long, alias = "writ-bin")]
         porukka_bin: Option<PathBuf>,
-    },
-
-    /// Collaboration status view over the shared lease store (not a second store).
-    Watchlist {
-        #[command(subcommand)]
-        action: watchlist::WatchlistAction,
     },
 }
 
@@ -449,33 +459,24 @@ fn worktree_error_data(error: &porukka_core::error::Error) -> serde_json::Value 
             postcondition_failure_data(failure)
         }
         porukka_core::error::Error::PrImportFailed(failure) => import_failure_data(failure),
-        porukka_core::error::Error::LeaseAttention(failure) => {
-            let porukka_core::error::LeaseAttentionFailure {
-                operation_id,
-                allocation_state,
-                classification,
-                conflicts,
-                path,
-                path_exists,
-                branch_commit,
-                head_commit,
-                worktree_registered,
-            } = failure.as_ref();
-            serde_json::json!({
-                "operation_id": operation_id,
-                "allocation_state": allocation_state,
-                "classification": classification,
-                "conflicts": conflicts,
-                "path": path,
-                "path_exists": path_exists,
-                "branch_commit": branch_commit,
-                "head_commit": head_commit,
-                "worktree_registered": worktree_registered,
-                "cleanup_performed": false,
-            })
-        }
+        porukka_core::error::Error::LeaseAttention(failure) => lease_attention_data(failure),
         _ => serde_json::json!({}),
     }
+}
+
+fn lease_attention_data(failure: &porukka_core::error::LeaseAttentionFailure) -> serde_json::Value {
+    serde_json::json!({
+        "operation_id": failure.operation_id,
+        "allocation_state": failure.allocation_state,
+        "classification": failure.classification,
+        "conflicts": failure.conflicts,
+        "path": failure.path,
+        "path_exists": failure.path_exists,
+        "branch_commit": failure.branch_commit,
+        "head_commit": failure.head_commit,
+        "worktree_registered": failure.worktree_registered,
+        "cleanup_performed": false,
+    })
 }
 
 fn postcondition_failure_data(
@@ -546,7 +547,7 @@ fn worktree_command_name(cli: &Cli) -> Option<&'static str> {
 
 fn json_error_command(cli: &Cli) -> Option<&'static str> {
     worktree_command_name(cli).or(match &cli.command {
-        Some(Command::Attribution { .. }) => Some("attribution.format"),
+        Some(Command::Report(ReportCommand::Attribution { .. })) => Some("attribution.format"),
         Some(Command::Watchlist { action }) => Some(match action {
             watchlist::WatchlistAction::List { .. } => "cli.watchlist.list",
             watchlist::WatchlistAction::Check { .. } => "cli.watchlist.check",
@@ -926,14 +927,8 @@ async fn run(cli: Cli, stdout: &mut impl Write) -> porukka_core::error::Result<E
     let allowlist =
         porukka_core::owners::OwnerAllowlist::from_cli_or_env(cli.allowed_owners.as_deref());
     match cli.command {
-        Some(Command::Status) => run_snapshot("cli.status", json, stdout),
-        Some(Command::Jobs) => run_snapshot("cli.jobs", json, stdout),
-        Some(Command::GitSafe {
-            expected_branch,
-            repo,
-            args,
-        }) => run_git_safe(&args, expected_branch.as_deref(), repo, json, stdout),
-        Some(Command::GhSafe { args }) => run_gh_safe(&args, &allowlist, json, stdout),
+        Some(Command::Report(command)) => run_report(command, json, stdout),
+        Some(Command::Host(command)) => run_host(command, &allowlist, json, stdout),
         Some(Command::Supervisor { action }) => {
             run_supervisor_action(
                 action,
@@ -962,17 +957,44 @@ async fn run(cli: Cli, stdout: &mut impl Write) -> porukka_core::error::Result<E
                 stdout,
             },
         ),
-        Some(Command::Attribution { action }) => run_attribution(action, json, stdout),
-        Some(Command::Ci {
-            action: CiAction::Classify { file },
-        }) => run_ci_classify(file, json, stdout),
-        Some(Command::Hook) => run_hook(&allowlist, stdout),
-        Some(Command::Install {
-            settings,
-            porukka_bin,
-        }) => install::run(settings, porukka_bin, json, stdout),
         Some(Command::Watchlist { action }) => watchlist::run(action, &allowlist, json, stdout),
         None => run_bootstrap(json, stdout),
+    }
+}
+
+fn run_report(
+    command: ReportCommand,
+    json: bool,
+    stdout: &mut impl Write,
+) -> porukka_core::error::Result<ExitCode> {
+    match command {
+        ReportCommand::Status => run_snapshot("cli.status", json, stdout),
+        ReportCommand::Jobs => run_snapshot("cli.jobs", json, stdout),
+        ReportCommand::Attribution { action } => run_attribution(action, json, stdout),
+        ReportCommand::Ci {
+            action: CiAction::Classify { file },
+        } => run_ci_classify(file, json, stdout),
+    }
+}
+
+fn run_host(
+    command: HostCommand,
+    allowlist: &porukka_core::owners::OwnerAllowlist,
+    json: bool,
+    stdout: &mut impl Write,
+) -> porukka_core::error::Result<ExitCode> {
+    match command {
+        HostCommand::GitSafe {
+            expected_branch,
+            repo,
+            args,
+        } => run_git_safe(&args, expected_branch.as_deref(), repo, json, stdout),
+        HostCommand::GhSafe { args } => run_gh_safe(&args, allowlist, json, stdout),
+        HostCommand::Hook => run_hook(allowlist, stdout),
+        HostCommand::Install {
+            settings,
+            porukka_bin,
+        } => install::run(settings, porukka_bin, json, stdout),
     }
 }
 
@@ -1485,6 +1507,35 @@ mod tests {
         Cli::command().debug_assert();
     }
 
+    #[test]
+    fn lease_attention_preserves_partial_checkout_evidence() {
+        use porukka_core::error::{Error, LeaseAttentionFailure};
+        let error = Error::LeaseAttention(Box::new(LeaseAttentionFailure {
+            operation_id: "op-7".into(),
+            allocation_state: "pending".into(),
+            classification: "conflict".into(),
+            conflicts: vec!["branch moved".into()],
+            path: "checkout".into(),
+            path_exists: true,
+            branch_commit: Some("abc1234".into()),
+            head_commit: None,
+            worktree_registered: false,
+        }));
+        let mut stdout = Vec::new();
+        write_json_error_envelope("worktree.create", 2, &error, &mut stdout).unwrap();
+        let response = parse_stdout_json(&stdout);
+        assert_eq!(response["error"]["code"], "LEASE_NEEDS_ATTENTION");
+        assert_eq!(
+            response["data"],
+            serde_json::json!({
+                "operation_id": "op-7", "allocation_state": "pending",
+                "classification": "conflict", "conflicts": ["branch moved"],
+                "path": "checkout", "path_exists": true, "branch_commit": "abc1234",
+                "head_commit": null, "worktree_registered": false, "cleanup_performed": false,
+            })
+        );
+    }
+
     fn classify_input(body: &[u8]) -> (tempfile::TempDir, PathBuf) {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("checks.json");
@@ -1496,9 +1547,9 @@ mod tests {
         Cli {
             json: true,
             allowed_owners: None,
-            command: Some(super::Command::Ci {
+            command: Some(super::Command::Report(super::ReportCommand::Ci {
                 action: super::CiAction::Classify { file: Some(path) },
-            }),
+            })),
         }
     }
 
@@ -1641,7 +1692,9 @@ mod tests {
 
     fn parse_format(args: &[&str]) -> super::AttributionAction {
         let parsed = Cli::try_parse_from(args).unwrap();
-        let Some(super::Command::Attribution { action }) = parsed.command else {
+        let Some(super::Command::Report(super::ReportCommand::Attribution { action })) =
+            parsed.command
+        else {
             panic!("expected attribution command")
         };
         action
@@ -1764,7 +1817,7 @@ mod tests {
         Cli {
             json: case.json,
             allowed_owners: None,
-            command: Some(super::Command::Attribution {
+            command: Some(super::Command::Report(super::ReportCommand::Attribution {
                 action: super::AttributionAction::Format {
                     body: case.body.to_owned(),
                     agent_id: case.agent_id.map(str::to_owned),
@@ -1775,7 +1828,7 @@ mod tests {
                     session: case.session.map(str::to_owned),
                     pr_comment: case.pr_comment,
                 },
-            }),
+            })),
         }
     }
 
@@ -2775,11 +2828,11 @@ mod tests {
         let cli = Cli {
             json: false,
             allowed_owners: None,
-            command: Some(super::Command::GitSafe {
+            command: Some(super::Command::Host(super::HostCommand::GitSafe {
                 expected_branch: None,
                 repo: None,
                 args: vec!["rev-parse".to_owned(), "--is-inside-work-tree".to_owned()],
-            }),
+            })),
         };
         let mut stdout = Vec::new();
 
@@ -2796,11 +2849,11 @@ mod tests {
         let cli = Cli {
             json: true,
             allowed_owners: None,
-            command: Some(super::Command::GitSafe {
+            command: Some(super::Command::Host(super::HostCommand::GitSafe {
                 expected_branch: None,
                 repo: None,
                 args: vec!["rev-parse".to_owned(), "--is-inside-work-tree".to_owned()],
-            }),
+            })),
         };
         let mut stdout = Vec::new();
 
@@ -2825,11 +2878,11 @@ mod tests {
         let cli = Cli {
             json: false,
             allowed_owners: None,
-            command: Some(super::Command::GitSafe {
+            command: Some(super::Command::Host(super::HostCommand::GitSafe {
                 expected_branch: None,
                 repo: None,
                 args: vec!["mergetool".to_owned()],
-            }),
+            })),
         };
         let mut stdout = Vec::new();
 
@@ -2848,11 +2901,11 @@ mod tests {
         let cli = Cli {
             json: false,
             allowed_owners: None,
-            command: Some(super::Command::GitSafe {
+            command: Some(super::Command::Host(super::HostCommand::GitSafe {
                 expected_branch: None,
                 repo: None,
                 args: vec!["push".to_owned(), "--force".to_owned()],
-            }),
+            })),
         };
         let mut stdout = Vec::new();
 
@@ -2884,9 +2937,9 @@ mod tests {
         let cli = Cli {
             json: false,
             allowed_owners: None,
-            command: Some(super::Command::GhSafe {
+            command: Some(super::Command::Host(super::HostCommand::GhSafe {
                 args: vec!["pr".to_owned(), "checkout".to_owned()],
-            }),
+            })),
         };
         let mut stdout = Vec::new();
 
@@ -2905,9 +2958,9 @@ mod tests {
         let cli = Cli {
             json: false,
             allowed_owners: Some("acme".to_owned()),
-            command: Some(super::Command::GhSafe {
+            command: Some(super::Command::Host(super::HostCommand::GhSafe {
                 args: vec!["api".to_owned(), "repos/other/example-org".to_owned()],
-            }),
+            })),
         };
         let mut stdout = Vec::new();
 
@@ -2927,9 +2980,9 @@ mod tests {
         let cli = Cli {
             json: true,
             allowed_owners: None,
-            command: Some(super::Command::GhSafe {
+            command: Some(super::Command::Host(super::HostCommand::GhSafe {
                 args: vec!["pr".to_owned(), "view".to_owned(), "1".to_owned()],
-            }),
+            })),
         };
         let mut stdout = Vec::new();
         match run(cli, &mut stdout).await {
@@ -2952,7 +3005,7 @@ mod tests {
         let cli = Cli {
             json: false,
             allowed_owners: Some("acme".to_owned()),
-            command: Some(super::Command::GhSafe {
+            command: Some(super::Command::Host(super::HostCommand::GhSafe {
                 args: vec![
                     "pr".to_owned(),
                     "view".to_owned(),
@@ -2960,7 +3013,7 @@ mod tests {
                     "other/repo".to_owned(),
                     "1".to_owned(),
                 ],
-            }),
+            })),
         };
         let mut stdout = Vec::new();
         let err = run(cli, &mut stdout).await.unwrap_err();
