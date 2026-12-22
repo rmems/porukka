@@ -7,6 +7,7 @@ use std::time::Duration;
 use clap::{Args, Parser, Subcommand};
 
 mod coord;
+mod install;
 mod lease;
 mod store;
 mod watchlist;
@@ -912,74 +913,12 @@ fn run_hook(
     Ok(ExitCode::from(code))
 }
 
-fn run_install(
-    settings: Option<PathBuf>,
-    porukka_bin: Option<PathBuf>,
-    json: bool,
-    stdout: &mut impl Write,
-) -> porukka_core::error::Result<ExitCode> {
-    let settings = settings.unwrap_or_else(|| PathBuf::from(".claude/settings.json"));
-    let command = porukka_command(porukka_bin);
-    let result = porukka_core::install::install_settings(
-        &settings,
-        porukka_core::install::PorukkaCommand(&command),
-    )?;
-    emit_install_output(json, stdout, &result, &command)?;
-    Ok(ExitCode::SUCCESS)
-}
-
-fn emit_install_output(
-    json: bool,
-    stdout: &mut impl Write,
-    result: &porukka_core::install::InstallResult,
-    command: &str,
-) -> io::Result<()> {
-    if json {
-        let response = porukka_core::contract::Response::success(
-            "cli.install",
-            serde_json::json!({
-                "path": result.path,
-                "changed": result.changed,
-                "command": command,
-            }),
-        );
-        return write_json_line(stdout, &response);
-    }
-    writeln!(
-        stdout,
-        "install {} settings {}",
-        if result.changed {
-            "updated"
-        } else {
-            "unchanged"
-        },
-        result.path.display()
-    )
-}
-
 pub(crate) fn write_json_line(
     stdout: &mut (impl Write + ?Sized),
     value: &impl serde::Serialize,
 ) -> io::Result<()> {
     serde_json::to_writer(&mut *stdout, value).map_err(io::Error::other)?;
     stdout.write_all(b"\n")
-}
-
-fn porukka_command(porukka_bin: Option<PathBuf>) -> String {
-    if let Some(path) = porukka_bin {
-        return path.to_string_lossy().into_owned();
-    }
-    if let Some(path) = porukka_core::setting("PORUKKA_BIN")
-        && !path.is_empty()
-    {
-        return path.to_string_lossy().into_owned();
-    }
-    // A source install can contain only the legacy entry point.
-    if std::env::current_exe().is_ok_and(|path| path.file_stem().is_some_and(|name| name == "writ"))
-    {
-        return "writ".to_owned();
-    }
-    "porukka".to_owned()
 }
 
 async fn run(cli: Cli, stdout: &mut impl Write) -> porukka_core::error::Result<ExitCode> {
@@ -1031,7 +970,7 @@ async fn run(cli: Cli, stdout: &mut impl Write) -> porukka_core::error::Result<E
         Some(Command::Install {
             settings,
             porukka_bin,
-        }) => run_install(settings, porukka_bin, json, stdout),
+        }) => install::run(settings, porukka_bin, json, stdout),
         Some(Command::Watchlist { action }) => watchlist::run(action, &allowlist, json, stdout),
         None => run_bootstrap(json, stdout),
     }
