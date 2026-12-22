@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/writ-core", "crates/writ"]
+members = ["crates/porukka-core", "crates/porukka"]
 resolver = "2"
 
 [workspace.package]

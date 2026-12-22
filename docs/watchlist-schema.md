@@ -1,18 +1,18 @@
 # Watchlist view schema
 
-`writ watchlist` is a **consumer** of shared coordination state. RM-825 owns `leases.db` (leases, and later `coord_claims` / `coord_messages`). This command never writes those tables and never creates `watchlist.json`.
+`porukka watchlist` is a **consumer** of shared coordination state. RM-825 owns `leases.db` (leases, and later `coord_claims` / `coord_messages`). This command never writes those tables and never creates `watchlist.json`.
 
-Path: `{user_data}/writ/leases.db`, overridable with `WRIT_LEASE_PATH`. The resolver still falls back to a pre-rename `worktrees-hives` root when `writ/` is absent. This process does not write into `pr-babysit/`. `list`/`check` open the lease store through the existing `LeaseStore` helper (which may create an empty `leases`/`agents` schema if the file is missing). Coord overlay opens the same file **read-only** and never creates `coord_*` tables.
+Path: `{user_data}/writ/leases.db`, overridable with `PORUKKA_LEASE_PATH`. The resolver still falls back to a pre-rename `worktrees-hives` root when `writ/` is absent. This process does not write into `pr-babysit/`. `list`/`check` open the lease store through the existing `LeaseStore` helper (which may create an empty `leases`/`agents` schema if the file is missing). Coord overlay opens the same file **read-only** and never creates `coord_*` tables.
 
 ## Commands
 
 | Command | GitHub probes | Persistence |
 | --- | --- | --- |
-| `writ watchlist list` | no | none |
-| `writ watchlist check` / `check-all` | live `gh pr list --head` | none |
-| `writ watchlist add` / `remove` | no | none — prints a hint to use `worktree register` / `unregister` |
+| `porukka watchlist list` | no | none |
+| `porukka watchlist check` / `check-all` | live `gh pr list --head` | none |
+| `porukka watchlist add` / `remove` | no | none — prints a hint to use `worktree register` / `unregister` |
 
-Filters: `--owner`, `--repo`, `--job`, `--include-released`. Multi-owner rows coexist; identity is `(owner, repo_name, job_id)` from the lease store. GitHub `--repo` selectors still require `WRIT_ALLOWED_OWNERS`.
+Filters: `--owner`, `--repo`, `--job`, `--include-released`. Multi-owner rows coexist; identity is `(owner, repo_name, job_id)` from the lease store. GitHub `--repo` selectors still require `PORUKKA_ALLOWED_OWNERS`.
 
 ## Envelope
 

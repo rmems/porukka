@@ -111,7 +111,7 @@
         "external_access_codes": [],
         "fixable_failure_count": 2,
         "github_is_required_check_authority": true,
-        "operator_note": "GitHub is the required-check authority. A provider name does not decide requiredness. Unknown requiredness, advisory findings, pending results, skipped analyses, and external access/configuration problems are reported and are not writ merge gates. A skipped analysis is not a performed pass.",
+        "operator_note": "GitHub is the required-check authority. A provider name does not decide requiredness. Unknown requiredness, advisory findings, pending results, skipped analyses, and external access/configuration problems are reported and are not porukka merge gates. A skipped analysis is not a performed pass.",
         "pending_codes": [
             "class_c:kilo_pending"
         ],

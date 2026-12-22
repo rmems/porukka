@@ -1,5 +1,7 @@
 # Dogfood: two same-host workers on one bounded task (#97)
 
+> Historical coordination run. The original commands and job identities are preserved. See the [Porukka research plan](../research.md) for the separate model experiments.
+
 Date: 2026-10-25 (UTC). Binary: `writ` built from `feat/coord-handoff-drift` at `137ac34` (PR [#232](https://github.com/rmems/porukka/pull/232)). Shared store: one `leases.db` via `WRIT_LEASE_PATH`; `WRIT_ALLOWED_OWNERS=rmems`.
 
 This records what two independent worker processes observed while using `writ coord` on a real, bounded change to this repository. Observed behaviour is separated from ideas at the end. Raw command logs (every writ invocation and its JSON) are the per-worker logs kept with the run; the resulting commits are on the branches below.

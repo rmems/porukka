@@ -678,7 +678,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "writ"
+name = "porukka"
 version = "0.2.0"
 dependencies = [
  "clap",
@@ -686,11 +686,11 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
- "writ-core",
+ "porukka-core",
 ]
 
 [[package]]
-name = "writ-core"
+name = "porukka-core"
 version = "0.2.0"
 dependencies = [
  "libc",

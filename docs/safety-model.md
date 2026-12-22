@@ -1,11 +1,11 @@
 # Collaboration safety model
 
-This is the small safety kernel behind `writ` (GitHub [#22](https://github.com/rmems/porukka/issues/22), Linear RM-135). It separates two things that older enforcement-first plans mixed together:
+This is the small safety kernel behind `porukka` (GitHub [#22](https://github.com/rmems/porukka/issues/22), Linear RM-135). It separates two things that older enforcement-first plans mixed together:
 
 1. **Integrity invariants.** Conditions whose violation loses or corrupts someone's work, or leaves the shared store unable to say who owns what. Rust enforces these at the helper boundary and fails closed (exit 2 with a stable policy code such as `BARE_FORCE_PUSH`, `MERGE_BLOCKED`, `LEASE_CONFLICT`, or `COORD_CLAIM_HELD`, or a `needs_attention` state that refuses to adopt or clean up).
 2. **Collaboration policy.** Signals that help parallel workers negotiate: overlap, scope drift, pause/help, handoff, budgets. These are advisory. They surface the current owner and a path forward; they never freeze unrelated progress or veto an ordinary local merge.
 
-GitHub remains the authority for remote permissions, protected branches, reviews, and required checks. `writ` is not a second merge-approval protocol and not a shell sandbox ([AGENTS.md](../AGENTS.md#enforcement-layers)).
+GitHub remains the authority for remote permissions, protected branches, reviews, and required checks. `porukka` is not a second merge-approval protocol and not a shell sandbox ([AGENTS.md](../AGENTS.md#enforcement-layers)).
 
 ## Integrity invariants (fail closed)
 
@@ -22,7 +22,7 @@ GitHub remains the authority for remote permissions, protected branches, reviews
 | Supervised processes are bounded and leave evidence. | An untracked child keeps mutating state after a timeout. | Wall-clock, idle, and grace recovery on the process group; residual fields (`timeout_class`, `recovery_stage`) are recorded, never converted into success. | `supervisor_tests.rs`, `supervisor_cancellation_tests.rs`, `timeout_policy.rs`. |
 | Failures are observable. | A rejected push or an unreconciled lease is reported as done. | Policy failures exit 2 with a stable code; a lease conflict names the occupying job and a coord rejection names the live owner and generation; `status` / `watchlist` show interrupted leases. | `status.rs`, `watchlist/view_tests.rs` (`interrupted_leases_appear_on_the_default_watchlist`), `cli-contract.md` exit matrix. |
 
-An invariant row is the only place where `writ` says "no" on its own authority. Everything below it says "here is the owner, negotiate".
+An invariant row is the only place where `porukka` says "no" on its own authority. Everything below it says "here is the owner, negotiate".
 
 ## Collaboration policy (advisory)
 
@@ -51,9 +51,9 @@ These are ordinary collaboration and must not be rejected merely because of the 
 - Re-implementing GitHub branch protection or remote merge authorization.
 - A complete classifier for arbitrary shell syntax, host scripts, or opaque API payloads; the hook and supervisor inspect recognized `git`/`gh` argv only.
 - Defending against a deliberately malicious same-user process with filesystem access to the store or checkouts.
-- Writ-owned worktree creation and removal (deprecated; harness-owned since [#199](https://github.com/rmems/porukka/pull/199)).
+- Porukka-owned worktree creation and removal (deprecated; harness-owned since [#199](https://github.com/rmems/porukka/pull/199)).
 - A second task tracker, Python orchestrator, or generic agent framework.
 
 ## How to extend it
 
-Add a new fail-closed check only when it protects a row in the invariant table, keep it in `writ-core` rather than the CLI parser, and give it a test for the actual branch, path, and WIP risk ([AGENTS.md](../AGENTS.md#source-ownership)). Anything that only helps workers negotiate belongs in the advisory table and must identify the owner instead of blocking.
+Add a new fail-closed check only when it protects a row in the invariant table, keep it in `porukka-core` rather than the CLI parser, and give it a test for the actual branch, path, and WIP risk ([AGENTS.md](../AGENTS.md#source-ownership)). Anything that only helps workers negotiate belongs in the advisory table and must identify the owner instead of blocking.
