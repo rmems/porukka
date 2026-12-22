@@ -148,10 +148,15 @@ impl AttributionConfig {
         K: AsRef<str>,
         V: AsRef<str>,
     {
-        let map: HashMap<String, String> = vars
+        let mut map: HashMap<String, String> = vars
             .into_iter()
             .map(|(k, v)| (k.as_ref().to_owned(), v.as_ref().to_owned()))
             .collect();
+        for key in ATTRIBUTION_ENV_KEYS {
+            if let Some(value) = map.remove(&key.replacen("PORUKKA_", "WRIT_", 1)) {
+                map.entry(key.to_owned()).or_insert(value);
+            }
+        }
         let agent_id = first_nonempty(&map, &[AGENT_ID_ENV, ATTRIBUTION_ENV]).map_or_else(
             || DEFAULT_AGENT_ID.to_owned(),
             |id| canonicalize_agent_id(&id),
@@ -417,6 +422,24 @@ mod tests {
             AttributionConfig::from_vars([("PORUKKA_INCLUDE_SHA_ON_FIX", "maybe")])
                 .include_sha_on_fix
         );
+    }
+
+    #[test]
+    fn from_vars_prefers_current_keys_in_either_order() {
+        let vars = [
+            ("WRIT_TASK_ID", "old"),
+            ("PORUKKA_TASK_ID", "current"),
+            ("WRIT_AGENT_ID", "team"),
+            ("WRIT_INCLUDE_SHA_ON_FIX", "false"),
+        ];
+        for config in [
+            AttributionConfig::from_vars(vars),
+            AttributionConfig::from_vars(vars.into_iter().rev()),
+        ] {
+            assert_eq!(config.task_id.as_deref(), Some("current"));
+            assert_eq!(config.agent_id, "team");
+            assert!(!config.include_sha_on_fix);
+        }
     }
 
     #[test]

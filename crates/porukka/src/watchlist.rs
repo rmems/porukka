@@ -138,8 +138,11 @@ fn persist_hint(
         "add" => "cli.watchlist.add",
         _ => "cli.watchlist.remove",
     };
-    let hint = "Watchlist is a view over leases.db (RM-825), not a second store. \
-                Use `porukka worktree register` / `unregister` to change ownership records.";
+    let hint = format!(
+        "Watchlist is a view over leases.db (RM-825), not a second store. \
+                Use `{} worktree register` / `unregister` to change ownership records.",
+        crate::install::executable_name()
+    );
     if json {
         let response = Response {
             ok: true,
@@ -239,7 +242,8 @@ fn write_output(
     if data.entries.is_empty() {
         writeln!(
             stdout,
-            "No registered jobs. Harnesses own checkouts; register with `porukka worktree register`."
+            "No registered jobs. Harnesses own checkouts; register with `{} worktree register`.",
+            crate::install::executable_name()
         )?;
         return Ok(());
     }

@@ -196,6 +196,51 @@ fn install_uses_available_entry_point_and_migrates_once() {
 }
 
 #[test]
+fn migrate_custom_binary_and_literal_hook_once() {
+    let root = TestDir::new();
+    let settings = root.0.join("settings.json");
+    let run = |args: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_porukka"))
+            .args(["install", "--settings"])
+            .arg(&settings)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        serde_json::from_slice::<serde_json::Value>(&fs::read(&settings).unwrap()).unwrap()
+    };
+    let mut old = run(&["--writ-bin", "/opt/team-writ"]);
+    old["hooks"]["SubagentStop"][0]["hooks"][0] =
+        serde_json::json!({"type":"command","command":"writ hook"});
+    let other =
+        serde_json::json!({"type":"command","command":"audit","args":["hook"],"if":"Bash(git *)"});
+    old["hooks"]["PreToolUse"][0]["hooks"]
+        .as_array_mut()
+        .unwrap()
+        .insert(0, other.clone());
+    fs::write(&settings, old.to_string()).unwrap();
+    let args = [
+        "--previous-bin",
+        "/opt/team-writ",
+        "--porukka-bin",
+        "porukka",
+    ];
+    let result = run(&args);
+    assert_eq!(result, run(&args));
+    assert_eq!(result["hooks"]["PreToolUse"][0]["hooks"][0], other);
+    for (event, offset) in [("PreToolUse", 1), ("SubagentStart", 0), ("SubagentStop", 0)] {
+        let groups = result["hooks"][event].as_array().unwrap();
+        assert_eq!(groups.len(), 1);
+        let handlers = groups[0]["hooks"].as_array().unwrap();
+        assert_eq!(handlers.len(), if offset == 1 { 3 } else { 1 });
+        for handler in &handlers[offset..] {
+            assert_eq!(handler["command"], "porukka");
+            assert_eq!(handler["args"], serde_json::json!(["hook"]));
+        }
+    }
+}
+
+#[test]
 fn install_is_idempotent() {
     let root = TestDir::new();
     let settings = root.0.join(".claude/settings.json");

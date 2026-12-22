@@ -62,6 +62,15 @@ pub fn install_settings(
     settings_path: &Path,
     porukka_command: PorukkaCommand<'_>,
 ) -> Result<InstallResult> {
+    install_settings_with_previous(settings_path, porukka_command, None)
+}
+
+/// Also recognize the exact executable previously used for custom hook installs.
+pub fn install_settings_with_previous(
+    settings_path: &Path,
+    porukka_command: PorukkaCommand<'_>,
+    previous: Option<&str>,
+) -> Result<InstallResult> {
     if let Some(parent) = settings_path.parent() {
         fs::create_dir_all(parent).map_err(|e| Error::Io {
             context: "create Claude Code settings directory",
@@ -70,7 +79,7 @@ pub fn install_settings(
     }
     let _lock = SettingsLock::acquire(settings_path)?;
     let existing = read_settings_object(settings_path)?;
-    let (merged, changed) = merge_hook_block(existing, porukka_command);
+    let (merged, changed) = merge_hook_block(existing, porukka_command, previous);
     if changed {
         write_settings(settings_path, &merged)?;
     }
@@ -177,16 +186,20 @@ fn write_settings(settings_path: &Path, merged: &Value) -> Result<()> {
     })
 }
 
-fn merge_hook_block(mut root: Value, porukka_command: PorukkaCommand<'_>) -> (Value, bool) {
+fn merge_hook_block(
+    mut root: Value,
+    porukka_command: PorukkaCommand<'_>,
+    previous: Option<&str>,
+) -> (Value, bool) {
     // Harnesses own worktree creation/removal; porukka must not install
     // WorktreeCreate/WorktreeRemove handlers that would replace that path.
     // Existing porukka handlers for those events in an older settings file are
     // left in place here rather than silently stripped — `porukka hook` treats
     // them as coordination-only.
     let hooks = hooks_object(&mut root);
-    let mut changed = ensure_pre_tool_use(hooks, porukka_command);
+    let mut changed = ensure_pre_tool_use(hooks, porukka_command, previous);
     for event in [HookEventName::SUBAGENT_START, HookEventName::SUBAGENT_STOP] {
-        changed |= ensure_unmatched_event(hooks, event, porukka_command);
+        changed |= ensure_unmatched_event(hooks, event, porukka_command, previous);
     }
     (root, changed)
 }
@@ -208,7 +221,11 @@ fn coerce_object(value: &mut Value) {
     }
 }
 
-fn ensure_pre_tool_use(hooks: &mut Value, porukka_command: PorukkaCommand<'_>) -> bool {
+fn ensure_pre_tool_use(
+    hooks: &mut Value,
+    porukka_command: PorukkaCommand<'_>,
+    previous: Option<&str>,
+) -> bool {
     let groups = event_groups(hooks, HookEventName::PRE_TOOL_USE);
     let Some(bash_group) = groups.iter_mut().find(|group| matcher_is_bash(group)) else {
         groups.push(json!({
@@ -224,7 +241,8 @@ fn ensure_pre_tool_use(hooks: &mut Value, porukka_command: PorukkaCommand<'_>) -
     let mut changed = false;
     for condition in [HookIf::BASH_GIT, HookIf::BASH_GH] {
         if let Some(existing) = handlers.iter_mut().find(|h| {
-            handler_if(h) == Some(condition.as_str()) && is_porukka_hook(h, porukka_command)
+            handler_if(h) == Some(condition.as_str())
+                && is_porukka_hook(h, porukka_command, previous)
         }) {
             changed |= update_handler_command(existing, porukka_command);
         } else {
@@ -239,12 +257,13 @@ fn ensure_unmatched_event(
     hooks: &mut Value,
     event: HookEventName,
     porukka_command: PorukkaCommand<'_>,
+    previous: Option<&str>,
 ) -> bool {
     let groups = event_groups(hooks, event);
     if let Some(existing) = groups
         .iter_mut()
         .flat_map(hook_list)
-        .find(|h| is_porukka_hook(h, porukka_command))
+        .find(|h| is_porukka_hook(h, porukka_command, previous))
     {
         return update_handler_command(existing, porukka_command);
     }
@@ -286,16 +305,22 @@ fn handler_if(handler: &Value) -> Option<&str> {
     handler.get("if").and_then(Value::as_str)
 }
 
-fn is_porukka_hook(handler: &Value, requested: PorukkaCommand<'_>) -> bool {
+fn is_porukka_hook(handler: &Value, requested: PorukkaCommand<'_>, previous: Option<&str>) -> bool {
+    if handler.get("type").and_then(Value::as_str) != Some("command") {
+        return false;
+    }
+    let Some(cmd) = handler.get("command").and_then(Value::as_str) else {
+        return false;
+    };
+    if handler.get("args").is_none() {
+        return matches!(cmd, "writ hook" | "porukka hook");
+    }
     let args_ok = handler
         .get("args")
         .and_then(Value::as_array)
         .is_some_and(|args| args.len() == 1 && args[0] == "hook");
-    let command_ok = handler
-        .get("command")
-        .and_then(Value::as_str)
-        .is_some_and(|cmd| cmd == requested.as_str() || command_looks_like_porukka(cmd));
-    args_ok && command_ok
+    args_ok
+        && (cmd == requested.as_str() || Some(cmd) == previous || command_looks_like_porukka(cmd))
 }
 
 fn command_looks_like_porukka(command: &str) -> bool {
@@ -366,9 +391,9 @@ mod tests {
     fn migration_preserves_other_bash_handlers_with_matching_conditions() {
         let other = json!({"type":"command","command":"audit","args":["hook"],"if":"Bash(git *)"});
         let existing = json!({"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[other.clone()]}]}});
-        let (merged, _) = merge_hook_block(existing, PorukkaCommand("porukka"));
+        let (merged, _) = merge_hook_block(existing, PorukkaCommand("porukka"), None);
         assert_eq!(merged["hooks"]["PreToolUse"][0]["hooks"][0], other);
-        assert!(!merge_hook_block(merged, PorukkaCommand("porukka")).1);
+        assert!(!merge_hook_block(merged, PorukkaCommand("porukka"), None).1);
     }
 
     #[test]

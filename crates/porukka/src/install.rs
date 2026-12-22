@@ -9,14 +9,16 @@ use crate::write_json_line;
 pub(super) fn run(
     settings: Option<PathBuf>,
     porukka_bin: Option<PathBuf>,
+    previous_bin: Option<String>,
     json: bool,
     stdout: &mut impl Write,
 ) -> porukka_core::error::Result<ExitCode> {
     let settings = settings.unwrap_or_else(|| PathBuf::from(".claude/settings.json"));
     let command = porukka_command(porukka_bin);
-    let result = porukka_core::install::install_settings(
+    let result = porukka_core::install::install_settings_with_previous(
         &settings,
         porukka_core::install::PorukkaCommand(&command),
+        previous_bin.as_deref(),
     )?;
     emit_install_output(json, stdout, &result, &command)?;
     Ok(ExitCode::SUCCESS)
@@ -60,10 +62,14 @@ fn porukka_command(porukka_bin: Option<PathBuf>) -> String {
     {
         return path.to_string_lossy().into_owned();
     }
+    executable_name().to_owned()
+}
+
+pub(crate) fn executable_name() -> &'static str {
     // A source install can contain only the legacy entry point.
     if std::env::current_exe().is_ok_and(|path| path.file_stem().is_some_and(|name| name == "writ"))
     {
-        return "writ".to_owned();
+        return "writ";
     }
-    "porukka".to_owned()
+    "porukka"
 }

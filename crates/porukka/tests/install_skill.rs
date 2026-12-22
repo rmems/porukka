@@ -71,10 +71,33 @@ fn skill_link(home: &Path, root: &str) -> PathBuf {
     home.join(root).join("skills/porukka")
 }
 
+const SKILL: &str = "---\r\nname: porukka\r\n---\r\n";
+
+#[test]
+fn rejects_legacy_skill_before_creating_links() {
+    let tmp = TestDir::new();
+    let clone = fake_clone(&tmp.0);
+    fs::write(
+        clone.join("SKILL.md"),
+        "---\nname: writ\n---\nname: porukka\n",
+    )
+    .unwrap();
+    let output = Command::new("bash")
+        .arg(script())
+        .env("HOME", &tmp.0)
+        .env_remove("PORUKKA_CLONE")
+        .env("WRIT_CLONE", clone)
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(stderr(&output).contains("expected name: porukka"));
+    assert_eq!(fs::read_dir(&tmp.0).unwrap().count(), 1);
+}
+
 fn fake_clone(root: &Path) -> PathBuf {
     let clone = root.join("clone");
     fs::create_dir_all(&clone).unwrap();
-    fs::write(clone.join("SKILL.md"), "# porukka\n").unwrap();
+    fs::write(clone.join("SKILL.md"), SKILL).unwrap();
     clone.canonicalize().unwrap()
 }
 
@@ -252,7 +275,7 @@ fn clone_already_at_skill_path_is_ok() {
     let tmp = TestDir::new();
     let clone = tmp.0.join(".agents/skills/porukka");
     fs::create_dir_all(&clone).unwrap();
-    fs::write(clone.join("SKILL.md"), "# porukka\n").unwrap();
+    fs::write(clone.join("SKILL.md"), SKILL).unwrap();
     let clone = clone.canonicalize().unwrap();
 
     let output = run(&tmp.0, &["--clone-dir", clone.to_str().unwrap()]);
@@ -270,7 +293,7 @@ fn force_refuses_to_delete_clone_nested_under_skill_path() {
     let home = &tmp.0;
     let clone = home.join(".agents/skills/porukka/nested");
     fs::create_dir_all(&clone).unwrap();
-    fs::write(clone.join("SKILL.md"), "# porukka\n").unwrap();
+    fs::write(clone.join("SKILL.md"), SKILL).unwrap();
 
     let output = run(home, &["--force", "--clone-dir", clone.to_str().unwrap()]);
     assert!(!output.status.success(), "stderr={}", stderr(&output));

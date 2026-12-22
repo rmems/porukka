@@ -260,6 +260,19 @@ fi
 CLONE_ABS="$(abs_dir "$CLONE_DIR")"
 [[ -f "$CLONE_ABS/SKILL.md" ]] || die "SKILL.md not found in $CLONE_ABS (is --clone-dir the repo root?)"
 
+# A legacy clone variable may still point to a checkout advertising the Writ skill.
+awk -v expected="$SKILL_NAME" '
+  { sub(/\r$/, "") }
+  NR == 1 { if ($0 != "---") exit 1; next }
+  /^---$/ { closed = 1; exit }
+  /^name:[[:space:]]*/ {
+    sub(/^name:[[:space:]]*/, "")
+    sub(/[[:space:]]+$/, "")
+    valid = ($0 == expected || $0 == "\"" expected "\"" || $0 == "\047" expected "\047")
+  }
+  END { if (!closed || !valid) exit 1 }
+' "$CLONE_ABS/SKILL.md" || die "expected name: $SKILL_NAME in $CLONE_ABS/SKILL.md; select an updated checkout with --clone-dir"
+
 [[ -n "${HOME:-}" ]] || die "HOME is unset"
 [[ -d "$HOME" ]] || die "HOME is not a directory: $HOME"
 HOME="$(cd "$HOME" && pwd -P)"

@@ -123,6 +123,9 @@ enum HostCommand {
         /// Executable the hook should invoke (default: `PORUKKA_BIN`, then the invoked command on `PATH`).
         #[arg(long, alias = "writ-bin")]
         porukka_bin: Option<PathBuf>,
+        /// Exact prior executable to migrate when it had a custom name.
+        #[arg(long)]
+        previous_bin: Option<String>,
     },
 }
 
@@ -994,7 +997,8 @@ fn run_host(
         HostCommand::Install {
             settings,
             porukka_bin,
-        } => install::run(settings, porukka_bin, json, stdout),
+            previous_bin,
+        } => install::run(settings, porukka_bin, previous_bin, json, stdout),
     }
 }
 

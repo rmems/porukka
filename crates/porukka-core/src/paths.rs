@@ -189,7 +189,7 @@ fn resolve_state_path_in(
 pub fn state_path() -> PathBuf {
     resolve_state_path_in(
         &user_data_dir(),
-        crate::setting(STATE_PATH_ENV).as_deref(),
+        crate::path_setting(STATE_PATH_ENV).as_deref(),
         std::env::var_os(LEGACY_STATE_PATH_ENV).as_deref(),
     )
 }
@@ -201,7 +201,10 @@ pub fn state_path() -> PathBuf {
 /// base so every coordination command observes the same durable store.
 #[must_use]
 pub fn lease_store_path() -> PathBuf {
-    resolve_lease_path_in(&user_data_dir(), crate::setting(LEASE_PATH_ENV).as_deref())
+    resolve_lease_path_in(
+        &user_data_dir(),
+        crate::path_setting(LEASE_PATH_ENV).as_deref(),
+    )
 }
 
 fn resolve_lease_path_in(user_data: &Path, porukka_lease_path: Option<&OsStr>) -> PathBuf {
@@ -218,7 +221,7 @@ fn resolve_lease_path_in(user_data: &Path, porukka_lease_path: Option<&OsStr>) -
 pub fn worktree_base_path() -> crate::error::Result<PathBuf> {
     resolve_worktree_base_in(
         &user_data_dir(),
-        crate::setting(WORKTREE_BASE_ENV).as_deref(),
+        crate::path_setting(WORKTREE_BASE_ENV).as_deref(),
         std::env::var_os(LEGACY_WORKTREE_BASE_ENV).as_deref(),
     )
 }

@@ -23,6 +23,24 @@ fn porukka_with_store(path: &Path, args: &[&str]) -> (i32, String, String) {
     )
 }
 
+#[test]
+fn legacy_hints_use_installed_binary() {
+    let root = tempdir().unwrap();
+    for args in [
+        &["watchlist", "list"][..],
+        &["watchlist", "remove"],
+        &["--json", "watchlist", "add"],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_writ"))
+            .args(args)
+            .env("PORUKKA_LEASE_PATH", root.path().join("leases.db"))
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        assert!(String::from_utf8_lossy(&output.stdout).contains("writ worktree register"));
+    }
+}
+
 struct ViewCase {
     verb: &'static str,
     envelope_command: &'static str,

@@ -33,8 +33,16 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Read a Porukka setting, retaining the equivalent Writ setting for upgrades.
 #[must_use]
 pub fn setting(key: &str) -> Option<std::ffi::OsString> {
-    std::env::var_os(key).or_else(|| {
-        let suffix = key.strip_prefix("PORUKKA_")?;
-        std::env::var_os(format!("WRIT_{suffix}"))
-    })
+    std::env::var_os(key).or_else(|| legacy_setting(key))
+}
+
+fn legacy_setting(key: &str) -> Option<std::ffi::OsString> {
+    let suffix = key.strip_prefix("PORUKKA_")?;
+    std::env::var_os(format!("WRIT_{suffix}"))
+}
+
+fn path_setting(key: &str) -> Option<std::ffi::OsString> {
+    std::env::var_os(key)
+        .filter(|path| !path.is_empty())
+        .or_else(|| legacy_setting(key))
 }

@@ -156,6 +156,9 @@ fn legacy_command_and_current_command_share_existing_leases() {
         let mut command = Command::new(binary);
         command
             .args(["--json", "status"])
+            .env("HOME", &root.0)
+            .env("APPDATA", &root.0)
+            .env("XDG_DATA_HOME", &root.0)
             .env_remove("PORUKKA_LEASE_PATH")
             .env("WRIT_LEASE_PATH", &db);
         let output = command.output().unwrap();
@@ -163,6 +166,8 @@ fn legacy_command_and_current_command_share_existing_leases() {
         let legacy = json(&output);
         assert_ok_envelope(&legacy, "cli.status");
         assert_two_job_ids(jobs_array(&legacy));
+        command.env("PORUKKA_LEASE_PATH", "");
+        assert_two_job_ids(jobs_array(&json(&command.output().unwrap())));
         command
             .env("PORUKKA_LEASE_PATH", &db)
             .env("WRIT_LEASE_PATH", root.0.join("other.db"));
