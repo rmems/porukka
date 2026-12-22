@@ -129,7 +129,7 @@ The installable `SKILL.md` will own platform-facing prompts and command guidance
 
 ## Data flow
 
-**Supported today.** Checkout registration (`writ worktree register`/`unregister`/`inspect`/`list`), `writ status` / `writ jobs` (lease-store snapshot), `writ git-safe` / `writ gh-safe` / `writ supervisor`, and `writ hook` (JSON on stdin) are implemented. The managed lifecycle commands (`worktree create`/`remove`/`prune`) are deprecated. Claude Code does not register that hook until the operator runs `writ install` (implemented; held back from shared settings pending the [#124](https://github.com/rmems/writ/issues/124) burn-in).
+**Supported today.** Checkout registration (`writ worktree register`/`unregister`/`inspect`/`list`), `writ status` / `writ jobs` (lease-store snapshot), `writ git-safe` / `writ gh-safe` / `writ supervisor`, and `writ hook` (JSON on stdin) are implemented. The managed lifecycle commands (`worktree create`/`remove`/`prune`) are deprecated. Claude Code does not register that hook until the operator runs `writ install` (implemented; held back from shared settings pending the [#124](https://github.com/rmems/porukka/issues/124) burn-in).
 
 1. The operator supplies task scope, optionally through a Linear issue or GitHub PR.
 2. The harness (Claude Code agent teams, `/batch`, Cursor, plain `git worktree add`, or an equivalent) assigns work and creates the isolated checkout wherever it wants.
@@ -142,5 +142,5 @@ The installable `SKILL.md` will own platform-facing prompts and command guidance
 
 ## Related planning
 
-- Stabilization: GitHub [#124](https://github.com/rmems/writ/issues/124)
-- Maintainer workflow contract: GitHub [#129](https://github.com/rmems/writ/issues/129) / [PR #130](https://github.com/rmems/writ/pull/130)
+- Stabilization: GitHub [#124](https://github.com/rmems/porukka/issues/124)
+- Maintainer workflow contract: GitHub [#129](https://github.com/rmems/porukka/issues/129) / [PR #130](https://github.com/rmems/porukka/pull/130)

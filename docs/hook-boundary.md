@@ -1,6 +1,6 @@
 # Hook-boundary contracts
 
-This is the kernel test surface for GitHub [#81](https://github.com/rmems/writ/issues/81) / Linear RM-348. The production path is `writ hook`: Claude Code writes one JSON payload on stdin, and the binary exits `0` or `2`.
+This is the kernel test surface for GitHub [#81](https://github.com/rmems/porukka/issues/81) / Linear RM-348. The production path is `writ hook`: Claude Code writes one JSON payload on stdin, and the binary exits `0` or `2`.
 
 These tests run in CI from fixture payloads. They do not start a live Claude Code session.
 
@@ -13,7 +13,7 @@ Claude Code's published rule is:
 
 Writ no longer installs `WorktreeCreate`/`WorktreeRemove` handlers: worktree lifecycle is harness-owned. If a stale settings file still routes those events to `writ hook`, the dispatcher treats them as coordination-only — it registers an already-existing checkout or releases its lease row, and never creates, moves, or deletes anything.
 
-CI proves the fail-closed exit: `writ hook` returns 2 with a policy reason on stderr for blocked `git`/`gh` mutations. A JSON `permissionDecision: "allow"` from this process is never emitted on that path. Whether the live two-hook [#124](https://github.com/rmems/writ/issues/124) burn-in ran is unverified; only the host can run a competing hook.
+CI proves the fail-closed exit: `writ hook` returns 2 with a policy reason on stderr for blocked `git`/`gh` mutations. A JSON `permissionDecision: "allow"` from this process is never emitted on that path. Whether the live two-hook [#124](https://github.com/rmems/porukka/issues/124) burn-in ran is unverified; only the host can run a competing hook.
 
 ## Manual end-to-end (#124 burn-in status unverified)
 

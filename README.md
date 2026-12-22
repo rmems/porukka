@@ -78,12 +78,12 @@ Workers keep their harness-native isolation. `writ` is the shared memory and mes
 | --- | --- | --- |
 | `writ` CLI (`git-safe`, `gh-safe`, `worktree`, `supervisor`, `status`, `attribution`) | Implemented | Envelope-compatible additions only |
 | Checkout registration (`worktree register/unregister/inspect/list`) | Implemented | Managed lifecycle (`create`/`remove`/`prune`) is deprecated |
-| Claude Code hook dispatcher / `writ install` | Implemented | Live burn-in status unverified ([#124](https://github.com/rmems/writ/issues/124)) |
+| Claude Code hook dispatcher / `writ install` | Implemented | Live burn-in status unverified ([#124](https://github.com/rmems/porukka/issues/124)) |
 | SQLite lease store, agent registry, crash consistency | Implemented | Additional lease policies remain additive |
 | Same-host claims / messages | Implemented | Additional transports are out of scope |
 | Declared paths / overlap visibility, handoff protocol | Implemented | Reuses the lease store — no second database |
-| Path-scoped admission, lease budgets | Planned | [#167](https://github.com/rmems/writ/issues/167) |
-| Owner-allowlist enforcement | Enforced in `writ-core` | [#146](https://github.com/rmems/writ/issues/146) |
+| Path-scoped admission, lease budgets | Planned | [#167](https://github.com/rmems/porukka/issues/167) |
+| Owner-allowlist enforcement | Enforced in `writ-core` | [#146](https://github.com/rmems/porukka/issues/146) |
 
 Canonical command names live in [`SKILL.md`](SKILL.md) and `writ --help`. This README summarizes them.
 
@@ -101,7 +101,7 @@ Install the **binary** for coordination and process helpers. The **skill** is op
 ### Binary
 
 ```bash
-git clone https://github.com/rmems/writ.git "$HOME/src/writ"
+git clone https://github.com/rmems/porukka.git "$HOME/src/writ"
 cd "$HOME/src/writ"
 cargo build --workspace
 cargo install --path crates/writ
@@ -126,7 +126,7 @@ mkdir -p "$HOME/.agents/skills"
 cp -R "$HOME/src/writ" "$HOME/.agents/skills/writ"
 ```
 
-A copied tree will drift from upstream; prefer the symlink when you can. Publishing via a skills CLI is not required for local use; packaging and hook-install narrative are [#18](https://github.com/rmems/writ/issues/18).
+A copied tree will drift from upstream; prefer the symlink when you can. Publishing via a skills CLI is not required for local use; packaging and hook-install narrative are [#18](https://github.com/rmems/porukka/issues/18).
 
 Older docs used `~/.agents/skills/worktrees-hives`. Use `writ` as the skill directory name now.
 
@@ -141,7 +141,7 @@ Then confirm the agent host lists a `writ` skill (the exact UI depends on the ho
 
 ### Other agent hosts
 
-Skill directories are not standardized. Common roots include `~/.agents/skills`, `~/.claude/skills`, and a project-local skills folder. Cursor, Cline, Codex, and Claude Code each resolve skills differently. This README documents the `~/.agents/skills/writ` primary path only. Point a copy or symlink of this repository at whichever root your host actually scans. A full install matrix is out of scope here ([#18](https://github.com/rmems/writ/issues/18)).
+Skill directories are not standardized. Common roots include `~/.agents/skills`, `~/.claude/skills`, and a project-local skills folder. Cursor, Cline, Codex, and Claude Code each resolve skills differently. This README documents the `~/.agents/skills/writ` primary path only. Point a copy or symlink of this repository at whichever root your host actually scans. A full install matrix is out of scope here ([#18](https://github.com/rmems/porukka/issues/18)).
 
 
 ## Quick start
@@ -190,7 +190,7 @@ Two layers, one binary.
 | **Coordination state** (same host) | Agents, leases, declared paths, overlaps, messages, and handoffs in one SQLite store | Cross-host transport, task decomposition, or scheduling |
 | `git`, `gh`, OS | Version-control, GitHub, and process primitives, invoked through allowlists | Policy |
 
-Leases are the join: coordination state that the enforcement layer checks at write time. Phase 1 ships SQLite (`leases.db`, `WRIT_LEASE_PATH`) with a prepare/inspect/reconcile protocol so a crash between checkout registration and the lease row can be classified without adopting unproven ownership. Budget columns are reserved; `fix_cycles` is the only accumulated counter and uses the same prepare/commit journal. Enforcement of budgets is [#167](https://github.com/rmems/writ/issues/167).
+Leases are the join: coordination state that the enforcement layer checks at write time. Phase 1 ships SQLite (`leases.db`, `WRIT_LEASE_PATH`) with a prepare/inspect/reconcile protocol so a crash between checkout registration and the lease row can be classified without adopting unproven ownership. Budget columns are reserved; `fix_cycles` is the only accumulated counter and uses the same prepare/commit journal. Enforcement of budgets is [#167](https://github.com/rmems/porukka/issues/167).
 
 ```text
                     ┌─────────────────────────┐
@@ -262,7 +262,7 @@ Implemented `writ` surface (`writ --help` is authoritative):
 | `writ worktree create\|remove\|prune` | Deprecated | Managed lifecycle kept for caller compatibility during the transition. `create` requires `--schema-version 2` and `--start-point`. |
 | `writ attribution format` | Implemented | Render review and collaboration replies with real agent/task/branch/session identity. Include a SHA only when one exists; never invent one. |
 | `writ --json` | Implemented | Envelope-producing commands emit versioned JSON on stdout (generic v1; status/jobs v2); diagnostics on stderr. Exceptions: `hook --json` has no envelope; `git-safe`/`gh-safe` validation failures and `install` failures emit stderr only. See the [`CLI contract`](docs/cli-contract.md) and [`fixtures`](docs/examples/). |
-| `writ install` / hook dispatcher | Implemented | Registers `writ hook` into `.claude/settings.json`; live burn-in status unverified ([#124](https://github.com/rmems/writ/issues/124)). |
+| `writ install` / hook dispatcher | Implemented | Registers `writ hook` into `.claude/settings.json`; live burn-in status unverified ([#124](https://github.com/rmems/porukka/issues/124)). |
 
 JSON envelopes look like:
 
@@ -312,7 +312,7 @@ Rust helpers enforce their own local integrity checks:
 - Force pushes may use only `--force-with-lease`; bare `--force` and `-f` are forbidden.
 - Each job edits only its assigned branch and isolated checkout; direct supervised git mutations verify the expected branch. The harness chooses checkout placement.
 - One writable worker per assigned worktree and branch; stacked PRs are handled bottom-up.
-- Unbounded fix loops are a named failure class (F2); lease budgets are planned in [#167](https://github.com/rmems/writ/issues/167).
+- Unbounded fix loops are a named failure class (F2); lease budgets are planned in [#167](https://github.com/rmems/porukka/issues/167).
 
 Helpers and hooks are opt-in. Supervision accepts host scripts and interpreters; it does not recursively inspect their subprocesses or opaque API payloads. Harness permissions and GitHub authorization remain authoritative. Deprecated managed-create commands retain their own path sandbox.
 
@@ -350,7 +350,7 @@ cargo test --workspace
 `SKILL.md` is the portable procedure (not a security boundary). Clone once, then symlink that directory into a skill root so `<root>/writ/SKILL.md` resolves. Shared hub:
 
 ```bash
-git clone https://github.com/rmems/writ.git "$HOME/src/writ"
+git clone https://github.com/rmems/porukka.git "$HOME/src/writ"
 "$HOME/src/writ/scripts/install-skill.sh"
 test -f "$HOME/.agents/skills/writ/SKILL.md" && echo OK
 ```
@@ -359,7 +359,7 @@ test -f "$HOME/.agents/skills/writ/SKILL.md" && echo OK
 
 Full root table, uninstall, verification, and WSL notes: [`docs/install.md`](docs/install.md).
 
-This is not `writ install`, which writes the `writ` hook block into `.claude/settings.json` (implemented; live burn-in status unverified ([#124](https://github.com/rmems/writ/issues/124)); do not run it against a shared settings file while that status is unverified).
+This is not `writ install`, which writes the `writ` hook block into `.claude/settings.json` (implemented; live burn-in status unverified ([#124](https://github.com/rmems/porukka/issues/124)); do not run it against a shared settings file while that status is unverified).
 
 ## Runtime paths
 
@@ -411,8 +411,8 @@ criteria checkboxes, and the Linear footer documented in
 - Product direction and task tracking for this repo: Linear (`writ` / `RM` tickets). Using Linear is a convention of this repository's maintainers, not a product requirement.
 - GitHub issues mirror actionable work items; they are optional, not a required workflow.
 - Open coordination work: crash-consistent lease/ownership records and the same-host claim/overlap/message/handoff layer build on the existing SQLite lease store.
-- Lease budgets (fix-loop bound): [#167](https://github.com/rmems/writ/issues/167)
-- Hook burn-in status unverified: [#124](https://github.com/rmems/writ/issues/124) · Install narrative: [#18](https://github.com/rmems/writ/issues/18) · Owner allowlist: [#146](https://github.com/rmems/writ/issues/146)
+- Lease budgets (fix-loop bound): [#167](https://github.com/rmems/porukka/issues/167)
+- Hook burn-in status unverified: [#124](https://github.com/rmems/porukka/issues/124) · Install narrative: [#18](https://github.com/rmems/porukka/issues/18) · Owner allowlist: [#146](https://github.com/rmems/porukka/issues/146)
 
 ## Project documentation
 

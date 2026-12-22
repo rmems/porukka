@@ -7,11 +7,11 @@ A timeout/hang is a **recovery and handoff event**, not permission to delete a
 harness-owned checkout, erase WIP, seize another worker's assignment, or restart
 a rival implementation. Process containment stays in `writ supervisor`. Task
 re-dispatch belongs to the host harness (Claude Code agent teams, `/batch`,
-Cursor `/multitask`, Codex). GitHub [#15](https://github.com/rmems/writ/issues/15)
+Cursor `/multitask`, Codex). GitHub [#15](https://github.com/rmems/porukka/issues/15)
 closed the *worker-graph / orchestrator retry* scope as not planned.
 
-Related: process supervisor [#27](https://github.com/rmems/writ/issues/27),
-kernel tests [#81](https://github.com/rmems/writ/issues/81), lease crash
+Related: process supervisor [#27](https://github.com/rmems/porukka/issues/27),
+kernel tests [#81](https://github.com/rmems/porukka/issues/81), lease crash
 consistency [RM-825](https://linear.app/rpd-34/issue/RM-825), collaboration
 status [RM-139](https://linear.app/rpd-34/issue/RM-139).
 
@@ -41,7 +41,7 @@ A run is **stuck** when any of:
 4. **Permit wait** — wall-clock fired before spawn (`timeout_class: permit_wait`, `recovery_stage: none`)
 5. **Redispatch exhausted** — harness has already used `max_redispatch_per_item` extra runs (`timeout_class: redispatch_exhausted`). The supervisor never emits this class; `can_redispatch` and `RedispatchBudget` are the decision helpers. A supervisor residual always has `redispatch_count: 0` — do not treat that as unused budget.
 
-Heartbeat used by this binary: last stdout/stderr byte timestamp. Hosts may also watch a status file or step events; those map onto the same four classes (multi-platform hook for [#17](https://github.com/rmems/writ/issues/17)).
+Heartbeat used by this binary: last stdout/stderr byte timestamp. Hosts may also watch a status file or step events; those map onto the same four classes (multi-platform hook for [#17](https://github.com/rmems/porukka/issues/17)).
 
 ## Recovery playbook
 
@@ -96,7 +96,7 @@ Additive v1 fields on `JobStatus` (see [status-schema.md](status-schema.md)):
 | `last_output_ms` | last captured child byte, if any |
 | `fix_count` | successful fix attempts; unchanged on timeout |
 
-Nothing in this repository writes `watched.json` today (`state.rs` is read-only). The fields are specified so a later lease store ([#124](https://github.com/rmems/writ/issues/124)) and reports ([#16](https://github.com/rmems/writ/issues/16)) share tokens.
+Nothing in this repository writes `watched.json` today (`state.rs` is read-only). The fields are specified so a later lease store ([#124](https://github.com/rmems/porukka/issues/124)) and reports ([#16](https://github.com/rmems/porukka/issues/16)) share tokens.
 
 ## Platform mapping (#17)
 

@@ -46,7 +46,7 @@ A readiness report and a merge are distinct actions. Remote merge authorization 
 
 ## Retired operating policy
 
-The [original decision at commit `ca446b6`](https://github.com/rmems/writ/blob/ca446b6b794dfde53d9b66e27cd55b89dcc457f6/docs/adr/0001-rust-only-v1-runtime-and-babysit-pr-boundary.md) remains available as immutable history.
+The [original decision at commit `ca446b6`](https://github.com/rmems/porukka/blob/ca446b6b794dfde53d9b66e27cd55b89dcc457f6/docs/adr/0001-rust-only-v1-runtime-and-babysit-pr-boundary.md) remains available as immutable history.
 
 Its mandatory mutation routing, managed-checkout procedures, planned universal hook boundary, and blanket remote-merge/API restrictions have been retired. Those procedures are not contribution requirements. The retained decision is one Rust runtime for writ's shared state, thin platform clients, and companion-owned interactive PR monitoring; the current operating contract is [AGENTS.md](../../AGENTS.md).
 

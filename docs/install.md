@@ -2,16 +2,16 @@
 
 This is the **clone + symlink** install for the portable skill in [`SKILL.md`](../SKILL.md). One clone, many skill-root symlinks. It does not require Graphite; plain `git` is enough. `gh` is optional and unused by the installer.
 
-This is **not** `writ install`, the CLI command that writes the `writ` hook block into `.claude/settings.json` (implemented; held back from shared settings pending the [#124](https://github.com/rmems/writ/issues/124) burn-in). Until hooks are registered, enforcement stays opt-in through `writ git-safe` / `writ gh-safe` / `writ worktree` as described in the [README](../README.md).
+This is **not** `writ install`, the CLI command that writes the `writ` hook block into `.claude/settings.json` (implemented; held back from shared settings pending the [#124](https://github.com/rmems/porukka/issues/124) burn-in). Until hooks are registered, enforcement stays opt-in through `writ git-safe` / `writ gh-safe` / `writ worktree` as described in the [README](../README.md).
 
-Second-platform smoke testing that consumes these paths was tracked in [#17](https://github.com/rmems/writ/issues/17) and closed as not planned. The paths below remain the source of truth for a human or later checklist.
+Second-platform smoke testing that consumes these paths was tracked in [#17](https://github.com/rmems/porukka/issues/17) and closed as not planned. The paths below remain the source of truth for a human or later checklist.
 
 ## Recommended clone location
 
 Clone once to a stable absolute path you will not move (relative symlinks break if the clone moves):
 
 ```bash
-git clone https://github.com/rmems/writ.git "$HOME/src/writ"
+git clone https://github.com/rmems/porukka.git "$HOME/src/writ"
 cd "$HOME/src/writ"
 ```
 
@@ -35,7 +35,7 @@ Default root is the shared agents hub: `~/.agents/skills/writ`. Fan out to every
 
 ```bash
 CLONE="$HOME/src/writ"
-git clone https://github.com/rmems/writ.git "$CLONE"
+git clone https://github.com/rmems/porukka.git "$CLONE"
 mkdir -p "$HOME/.agents/skills" "$HOME/.grok/skills" "$HOME/.cline/skills"
 ln -sfn "$CLONE" "$HOME/.agents/skills/writ"
 ln -sfn "$CLONE" "$HOME/.grok/skills/writ"
@@ -117,7 +117,7 @@ Do not delete the clone unless you intend to. `--force` replaces a conflicting s
 Local symlink is enough for v1. If the skill is later published to a skills registry:
 
 ```bash
-npx skills add rmems/writ
+npx skills add rmems/porukka
 ```
 
 Do not treat marketplace publication as required. Manual symlink remains the source of truth if the CLI and these docs ever drift.
@@ -132,4 +132,4 @@ Linux and macOS are the supported install surfaces. On WSL, use the Linux `$HOME
 | --- | --- | --- |
 | `writ` binary | `cargo install --path crates/writ` (see README Build), or a GitHub Release artifact | Shipping |
 | Agent skill | this document / `scripts/install-skill.sh` | Shipping |
-| Claude Code hooks | `writ install` writing `.claude/settings.json` | Implemented; burn-in outstanding ([#124](https://github.com/rmems/writ/issues/124)) |
+| Claude Code hooks | `writ install` writing `.claude/settings.json` | Implemented; burn-in outstanding ([#124](https://github.com/rmems/porukka/issues/124)) |

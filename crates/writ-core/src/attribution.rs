@@ -1,7 +1,7 @@
 //! Configurable reply attribution for automated PR comments, thread replies,
 //! and peer coordination messages.
 //!
-//! Restores GitHub [#14](https://github.com/rmems/writ/issues/14) / Linear RM-128
+//! Restores GitHub [#14](https://github.com/rmems/porukka/issues/14) / Linear RM-128
 //! after the Python orchestrator was removed. Platforms override `agent_id`
 //! without forking reply templates. This is a formatter over the lease-store
 //! identity fields (`agent_id`, `session_id`, job/task, branch) — not a second
