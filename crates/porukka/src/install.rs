@@ -6,19 +6,32 @@ use std::process::ExitCode;
 
 use crate::write_json_line;
 
-pub(super) fn run(
+#[derive(Debug, clap::Args)]
+pub(super) struct InstallArgs {
+    /// Settings file to update (default: `.claude/settings.json` in the current directory).
+    #[arg(long)]
     settings: Option<PathBuf>,
+    /// Executable the hook should invoke (default: `PORUKKA_BIN`, then the invoked command on `PATH`).
+    #[arg(long, alias = "writ-bin")]
     porukka_bin: Option<PathBuf>,
+    /// Exact prior executable to migrate when it had a custom name.
+    #[arg(long)]
     previous_bin: Option<String>,
+}
+
+pub(super) fn run(
+    args: InstallArgs,
     json: bool,
     stdout: &mut impl Write,
 ) -> porukka_core::error::Result<ExitCode> {
-    let settings = settings.unwrap_or_else(|| PathBuf::from(".claude/settings.json"));
-    let command = porukka_command(porukka_bin);
+    let settings = args
+        .settings
+        .unwrap_or_else(|| PathBuf::from(".claude/settings.json"));
+    let command = porukka_command(args.porukka_bin);
     let result = porukka_core::install::install_settings_with_previous(
         &settings,
         porukka_core::install::PorukkaCommand(&command),
-        previous_bin.as_deref(),
+        args.previous_bin.as_deref(),
     )?;
     emit_install_output(json, stdout, &result, &command)?;
     Ok(ExitCode::SUCCESS)

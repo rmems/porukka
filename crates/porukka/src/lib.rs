@@ -116,17 +116,7 @@ enum HostCommand {
     Hook,
 
     /// Idempotently write the porukka hook block into Claude Code settings.
-    Install {
-        /// Settings file to update (default: `.claude/settings.json` in the current directory).
-        #[arg(long)]
-        settings: Option<PathBuf>,
-        /// Executable the hook should invoke (default: `PORUKKA_BIN`, then the invoked command on `PATH`).
-        #[arg(long, alias = "writ-bin")]
-        porukka_bin: Option<PathBuf>,
-        /// Exact prior executable to migrate when it had a custom name.
-        #[arg(long)]
-        previous_bin: Option<String>,
-    },
+    Install(install::InstallArgs),
 }
 
 #[derive(Debug, Subcommand)]
@@ -994,11 +984,7 @@ fn run_host(
         } => run_git_safe(&args, expected_branch.as_deref(), repo, json, stdout),
         HostCommand::GhSafe { args } => run_gh_safe(&args, allowlist, json, stdout),
         HostCommand::Hook => run_hook(allowlist, stdout),
-        HostCommand::Install {
-            settings,
-            porukka_bin,
-            previous_bin,
-        } => install::run(settings, porukka_bin, previous_bin, json, stdout),
+        HostCommand::Install(args) => install::run(args, json, stdout),
     }
 }
 
