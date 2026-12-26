@@ -1,7 +1,7 @@
 //! Configured GitHub owner allowlist.
 //!
 //! Repository scope is an operator-supplied owner list (`PORUKKA_ALLOWED_OWNERS`,
-//! legacy `WH_ALLOWED_OWNERS`, or an explicit per-call list). There is no
+//! `WRIT_ALLOWED_OWNERS`, legacy `WH_ALLOWED_OWNERS`, or an explicit per-call list). There is no
 //! built-in default organization. An empty or unset list denies owner-taking
 //! operations rather than permitting them.
 //!
@@ -68,14 +68,16 @@ impl OwnerAllowlist {
         Self { owners }
     }
 
-    /// Read `PORUKKA_ALLOWED_OWNERS`, falling back to legacy `WH_ALLOWED_OWNERS`.
+    /// Read `PORUKKA_ALLOWED_OWNERS`, falling back to `WRIT_ALLOWED_OWNERS`, then `WH_ALLOWED_OWNERS`.
     ///
     /// Empty values are treated as unset. Unset or empty configuration yields an
     /// empty allowlist (deny-by-default).
     #[must_use]
     pub fn from_env() -> Self {
         Self::from_env_values(
-            nonempty_env(ALLOWED_OWNERS_ENV).as_deref(),
+            nonempty_env(ALLOWED_OWNERS_ENV)
+                .or_else(|| nonempty_env("WRIT_ALLOWED_OWNERS"))
+                .as_deref(),
             nonempty_env(LEGACY_ALLOWED_OWNERS_ENV).as_deref(),
         )
     }
@@ -165,8 +167,8 @@ impl OwnerAllowlist {
 }
 
 fn nonempty_env(key: &str) -> Option<String> {
-    crate::setting(key)
-        .and_then(|s| s.into_string().ok())
+    std::env::var(key)
+        .ok()
         .filter(|value| !value.trim().is_empty())
 }
 

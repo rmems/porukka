@@ -21,19 +21,19 @@ pub(super) struct InstallArgs {
 
 pub(super) fn run(
     args: InstallArgs,
-    json: bool,
+    output: crate::OutputOptions,
     stdout: &mut impl Write,
 ) -> porukka_core::error::Result<ExitCode> {
     let settings = args
         .settings
         .unwrap_or_else(|| PathBuf::from(".claude/settings.json"));
-    let command = porukka_command(args.porukka_bin);
+    let command = porukka_command(args.porukka_bin, output.executable);
     let result = porukka_core::install::install_settings_with_previous(
         &settings,
         porukka_core::install::PorukkaCommand(&command),
         args.previous_bin.as_deref(),
     )?;
-    emit_install_output(json, stdout, &result, &command)?;
+    emit_install_output(output.json, stdout, &result, &command)?;
     Ok(ExitCode::SUCCESS)
 }
 
@@ -66,23 +66,11 @@ fn emit_install_output(
     )
 }
 
-fn porukka_command(porukka_bin: Option<PathBuf>) -> String {
-    if let Some(path) = porukka_bin {
-        return path.to_string_lossy().into_owned();
-    }
-    if let Some(path) = porukka_core::setting("PORUKKA_BIN")
-        && !path.is_empty()
-    {
-        return path.to_string_lossy().into_owned();
-    }
-    executable_name().to_owned()
-}
-
-pub(crate) fn executable_name() -> &'static str {
-    // A source install can contain only the legacy entry point.
-    if std::env::current_exe().is_ok_and(|path| path.file_stem().is_some_and(|name| name == "writ"))
-    {
-        return "writ";
-    }
-    "porukka"
+fn porukka_command(porukka_bin: Option<PathBuf>, executable: &str) -> String {
+    porukka_bin
+        .or_else(|| porukka_core::path_setting("PORUKKA_BIN").map(PathBuf::from))
+        .map_or_else(
+            || executable.to_owned(),
+            |path| path.to_string_lossy().into_owned(),
+        )
 }

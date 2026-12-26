@@ -353,14 +353,29 @@ enum SupervisorAction {
     },
 }
 
+pub fn main() -> ExitCode {
+    start("porukka")
+}
+
+/// Run the legacy binary with its own hook and help defaults.
+pub fn writ_main() -> ExitCode {
+    start("writ")
+}
+
+#[derive(Clone, Copy)]
+struct OutputOptions {
+    json: bool,
+    executable: &'static str,
+}
+
 #[tokio::main]
-pub async fn main() -> ExitCode {
+async fn start(executable: &'static str) -> ExitCode {
     let cli = Cli::parse();
     let json = cli.json;
     let envelope_command = json_error_command(&cli);
     let worktree_schema_version = worktree_schema_version(&cli);
 
-    match run(cli, &mut io::stdout()).await {
+    match run_as(cli, executable, &mut io::stdout()).await {
         Ok(code) => code,
         Err(error) => {
             if json && let Some(command) = envelope_command {
@@ -915,13 +930,23 @@ pub(crate) fn write_json_line(
     stdout.write_all(b"\n")
 }
 
+#[cfg(test)]
 async fn run(cli: Cli, stdout: &mut impl Write) -> porukka_core::error::Result<ExitCode> {
+    run_as(cli, "porukka", stdout).await
+}
+
+async fn run_as(
+    cli: Cli,
+    executable: &'static str,
+    stdout: &mut impl Write,
+) -> porukka_core::error::Result<ExitCode> {
     let json = cli.json;
+    let output = OutputOptions { json, executable };
     let allowlist =
         porukka_core::owners::OwnerAllowlist::from_cli_or_env(cli.allowed_owners.as_deref());
     match cli.command {
         Some(Command::Report(command)) => run_report(command, json, stdout),
-        Some(Command::Host(command)) => run_host(command, &allowlist, json, stdout),
+        Some(Command::Host(command)) => run_host(command, &allowlist, output, stdout),
         Some(Command::Supervisor { action }) => {
             run_supervisor_action(
                 action,
@@ -950,7 +975,7 @@ async fn run(cli: Cli, stdout: &mut impl Write) -> porukka_core::error::Result<E
                 stdout,
             },
         ),
-        Some(Command::Watchlist { action }) => watchlist::run(action, &allowlist, json, stdout),
+        Some(Command::Watchlist { action }) => watchlist::run(action, &allowlist, output, stdout),
         None => run_bootstrap(json, stdout),
     }
 }
@@ -973,9 +998,10 @@ fn run_report(
 fn run_host(
     command: HostCommand,
     allowlist: &porukka_core::owners::OwnerAllowlist,
-    json: bool,
+    output: OutputOptions,
     stdout: &mut impl Write,
 ) -> porukka_core::error::Result<ExitCode> {
+    let json = output.json;
     match command {
         HostCommand::GitSafe {
             expected_branch,
@@ -984,7 +1010,7 @@ fn run_host(
         } => run_git_safe(&args, expected_branch.as_deref(), repo, json, stdout),
         HostCommand::GhSafe { args } => run_gh_safe(&args, allowlist, json, stdout),
         HostCommand::Hook => run_hook(allowlist, stdout),
-        HostCommand::Install(args) => install::run(args, json, stdout),
+        HostCommand::Install(args) => install::run(args, output, stdout),
     }
 }
 

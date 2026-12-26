@@ -227,7 +227,7 @@ fn ensure_pre_tool_use(
     previous: Option<&str>,
 ) -> bool {
     let groups = event_groups(hooks, HookEventName::PRE_TOOL_USE);
-    let Some(bash_group) = groups.iter_mut().find(|group| matcher_is_bash(group)) else {
+    let Some(first_bash) = groups.iter().position(matcher_is_bash) else {
         groups.push(json!({
             "matcher": "Bash",
             "hooks": [
@@ -237,16 +237,21 @@ fn ensure_pre_tool_use(
         }));
         return true;
     };
-    let handlers = hook_list(bash_group);
     let mut changed = false;
     for condition in [HookIf::BASH_GIT, HookIf::BASH_GH] {
-        if let Some(existing) = handlers.iter_mut().find(|h| {
-            handler_if(h) == Some(condition.as_str())
-                && is_porukka_hook(h, porukka_command, previous)
-        }) {
+        let existing = groups
+            .iter_mut()
+            .filter(|group| matcher_is_bash(group))
+            .filter_map(|group| group.get_mut("hooks")?.as_array_mut())
+            .flatten()
+            .find(|h| {
+                handler_if(h) == Some(condition.as_str())
+                    && is_porukka_hook(h, porukka_command, previous)
+            });
+        if let Some(existing) = existing {
             changed |= update_handler_command(existing, porukka_command);
         } else {
-            handlers.push(hook_handler(porukka_command, Some(condition)));
+            hook_list(&mut groups[first_bash]).push(hook_handler(porukka_command, Some(condition)));
             changed = true;
         }
     }

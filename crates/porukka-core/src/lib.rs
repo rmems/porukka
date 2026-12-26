@@ -42,8 +42,11 @@ fn legacy_setting(key: &str) -> Option<std::ffi::OsString> {
     std::env::var_os(format!("WRIT_{suffix}"))
 }
 
-fn path_setting(key: &str) -> Option<std::ffi::OsString> {
+/// Prefer a nonempty Porukka path, then a nonempty Writ path.
+#[must_use]
+pub fn path_setting(key: &str) -> Option<std::ffi::OsString> {
     std::env::var_os(key)
         .filter(|path| !path.is_empty())
         .or_else(|| legacy_setting(key))
+        .filter(|path| !path.is_empty())
 }

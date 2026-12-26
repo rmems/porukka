@@ -54,17 +54,17 @@ pub enum WatchlistAction {
 pub fn run(
     action: WatchlistAction,
     allowlist: &OwnerAllowlist,
-    json: bool,
+    output: crate::OutputOptions,
     stdout: &mut impl Write,
 ) -> porukka_core::error::Result<ExitCode> {
     match action {
-        WatchlistAction::Add => persist_hint("add", json, stdout),
-        WatchlistAction::Remove => persist_hint("remove", json, stdout),
+        WatchlistAction::Add => persist_hint("add", output, stdout),
+        WatchlistAction::Remove => persist_hint("remove", output, stdout),
         other => render_view(
             ViewRequest {
                 action: other,
                 allowlist,
-                json,
+                output,
             },
             stdout,
         ),
@@ -74,7 +74,7 @@ pub fn run(
 struct ViewRequest<'a> {
     action: WatchlistAction,
     allowlist: &'a OwnerAllowlist,
-    json: bool,
+    output: crate::OutputOptions,
 }
 
 impl ViewRequest<'_> {
@@ -131,7 +131,7 @@ impl ViewRequest<'_> {
 
 fn persist_hint(
     verb: &'static str,
-    json: bool,
+    output: crate::OutputOptions,
     stdout: &mut impl Write,
 ) -> porukka_core::error::Result<ExitCode> {
     let command = match verb {
@@ -141,9 +141,9 @@ fn persist_hint(
     let hint = format!(
         "Watchlist is a view over leases.db (RM-825), not a second store. \
                 Use `{} worktree register` / `unregister` to change ownership records.",
-        crate::install::executable_name()
+        output.executable
     );
-    if json {
+    if output.json {
         let response = Response {
             ok: true,
             schema_version: SCHEMA_VERSION,
@@ -182,7 +182,7 @@ fn render_view(
     } else {
         WatchlistData::empty(query.probe_github, false)
     };
-    write_output(request.json, request.command(), &data, stdout)?;
+    write_output(request.output, request.command(), &data, stdout)?;
     Ok(ExitCode::SUCCESS)
 }
 
@@ -231,19 +231,19 @@ fn validate_store_ancestors(path: &Path) -> io::Result<()> {
 }
 
 fn write_output(
-    json: bool,
+    output: crate::OutputOptions,
     command: &'static str,
     data: &WatchlistData,
     stdout: &mut impl Write,
 ) -> io::Result<()> {
-    if json {
+    if output.json {
         return write_json(command, data, stdout);
     }
     if data.entries.is_empty() {
         writeln!(
             stdout,
             "No registered jobs. Harnesses own checkouts; register with `{} worktree register`.",
-            crate::install::executable_name()
+            output.executable
         )?;
         return Ok(());
     }
@@ -363,12 +363,19 @@ mod tests {
         }
     }
 
+    fn options(json: bool) -> crate::OutputOptions {
+        crate::OutputOptions {
+            json,
+            executable: "porukka",
+        }
+    }
+
     fn inspect(action: WatchlistAction) -> (&'static str, WatchQuery) {
         let allowlist = OwnerAllowlist::parse("acme");
         let request = ViewRequest {
             action,
             allowlist: &allowlist,
-            json: false,
+            output: options(false),
         };
         (request.command(), request.query())
     }
@@ -376,7 +383,7 @@ mod tests {
     #[test]
     fn add_does_not_persist() {
         let mut out = Vec::new();
-        let code = persist_hint("add", true, &mut out).unwrap();
+        let code = persist_hint("add", options(true), &mut out).unwrap();
         assert_eq!(code, ExitCode::SUCCESS);
         let body = String::from_utf8(out).unwrap();
         assert!(body.contains("\"persisted\":false"));
@@ -387,7 +394,7 @@ mod tests {
     fn human_empty_mentions_register() {
         let mut out = Vec::new();
         write_output(
-            false,
+            options(false),
             "cli.watchlist.list",
             &WatchlistData::empty(false, false),
             &mut out,
@@ -435,7 +442,7 @@ mod tests {
             coord_available: false,
             github_probed: false,
         };
-        write_output(false, "cli.watchlist.list", &data, &mut out).unwrap();
+        write_output(options(false), "cli.watchlist.list", &data, &mut out).unwrap();
         let body = String::from_utf8(out).unwrap();
         assert!(body.contains("job-1"));
         assert!(body.contains("running"));
@@ -467,7 +474,7 @@ mod tests {
     #[test]
     fn persist_hint_remove_human() {
         let mut out = Vec::new();
-        persist_hint("remove", false, &mut out).unwrap();
+        persist_hint("remove", options(false), &mut out).unwrap();
         let body = String::from_utf8(out).unwrap();
         assert!(body.contains("leases.db"));
     }
@@ -476,7 +483,7 @@ mod tests {
     fn write_json_envelope() {
         let mut out = Vec::new();
         write_output(
-            true,
+            options(true),
             "cli.watchlist.check_all",
             &WatchlistData::empty(true, false),
             &mut out,

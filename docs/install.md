@@ -13,7 +13,7 @@ The workspace packages are `porukka` and `porukka-core` (Rust import `porukka_co
 - **Old scripts.** The source package also builds a `writ` compatibility entry point backed by the same CLI. Install it with `cargo install --locked --path crates/porukka --bin writ` if the name is available. Check existing installations before replacing a command.
 - **Configuration.** Prefer `PORUKKA_*`. When a key is absent its `WRIT_*` counterpart is still read. An empty lease, state or worktree path also falls back to the legacy key. Existing `WH_*` fallbacks for owners, watched state and worktree base remain. Use the same nonempty lease path for all workers during an upgrade.
 - **State.** The default remains `writ/leases.db` under the platform data directory, with the existing `worktrees-hives` fallback. No database copy, reset or schema change is needed. Compare `porukka --json status` with your previous job list before continuing. Finish or hand off jobs under their original repository identity before changing a checkout remote.
-- **Hooks.** Inspect your settings before opting in. `porukka install --settings PATH --porukka-bin porukka` recognizes existing Writ hook handlers. The old `--writ-bin` option remains an alias. For a custom executable, pass its exact former command alongside the new one, for example `porukka install --settings PATH --previous-bin /opt/bin/team-writ --porukka-bin porukka`. This matches structured handlers with a single `hook` argument. Check shell wrappers, duplicate entries and manually configured lifecycle hooks separately.
+- **Hooks.** Use Claude Code 2.1.139 or later before running `porukka install`. The installer writes the executable and `args` separately, including when migrating a literal `writ hook` command. Inspect your settings before opting in. `porukka install --settings PATH --porukka-bin porukka` recognizes existing Writ hook handlers. The old `--writ-bin` option remains an alias. For a custom executable, pass its exact former command alongside the new one, for example `porukka install --settings PATH --previous-bin /opt/bin/team-writ --porukka-bin porukka`. This matches structured handlers with a single `hook` argument. Check shell wrappers, duplicate entries and manually configured lifecycle hooks separately.
 - **Skills.** Install the new `porukka` link using the instructions below. The selected clone must declare `name: porukka` in its skill front matter. Use `--clone-dir` to override a stale clone variable. Review older `writ` links separately. The installer leaves them in place.
 
 ## Recommended clone location
@@ -84,7 +84,7 @@ Optional hosts (confirm the live path on that tool before linking): Codex `~/.co
 
 `scripts/install-skill.sh`:
 
-- Resolves the clone as `--clone-dir`, else `PORUKKA_CLONE`, else legacy `WORKTREES_HIVES_CLONE`, else `git rev-parse --show-toplevel` from the script, else the parent of `scripts/`.
+- Resolves the clone as `--clone-dir`, else `PORUKKA_CLONE`, else `WRIT_CLONE`, else legacy `WORKTREES_HIVES_CLONE`, else `git rev-parse --show-toplevel` from the script, else the parent of `scripts/`.
 - Creates parent directories as needed.
 - Symlinks the **directory** that contains `SKILL.md` into each selected root as `porukka`.
 - Is idempotent: a symlink that already points at this clone is a no-op success.

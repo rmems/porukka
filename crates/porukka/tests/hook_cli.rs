@@ -170,6 +170,35 @@ fn hook_allows_git_status() {
 }
 
 #[test]
+fn install_uses_first_nonempty_binary_setting() {
+    for (current, legacy, expected) in [
+        ("", "/opt/team/writ", "/opt/team/writ"),
+        ("/opt/team/porukka", "/opt/team/writ", "/opt/team/porukka"),
+        ("", "", "porukka"),
+    ] {
+        let root = TestDir::new();
+        let settings = root.0.join("settings.json");
+        let output = Command::new(env!("CARGO_BIN_EXE_porukka"))
+            .env("PORUKKA_BIN", current)
+            .env("WRIT_BIN", legacy)
+            .args(["install", "--settings"])
+            .arg(&settings)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let value: serde_json::Value =
+            serde_json::from_slice(&fs::read(&settings).unwrap()).unwrap();
+        for event in ["PreToolUse", "SubagentStart", "SubagentStop"] {
+            let handlers = value["hooks"][event][0]["hooks"].as_array().unwrap();
+            assert!(!handlers.is_empty());
+            for handler in handlers {
+                assert_eq!(handler["command"], expected);
+            }
+        }
+    }
+}
+
+#[test]
 fn install_uses_available_entry_point_and_migrates_once() {
     let root = TestDir::new();
     let settings = root.0.join("settings.json");
@@ -214,10 +243,10 @@ fn migrate_custom_binary_and_literal_hook_once() {
         serde_json::json!({"type":"command","command":"writ hook"});
     let other =
         serde_json::json!({"type":"command","command":"audit","args":["hook"],"if":"Bash(git *)"});
-    old["hooks"]["PreToolUse"][0]["hooks"]
-        .as_array_mut()
-        .unwrap()
-        .insert(0, other.clone());
+    old["hooks"]["PreToolUse"].as_array_mut().unwrap().insert(
+        0,
+        serde_json::json!({"matcher":"Bash","hooks":[other.clone()]}),
+    );
     fs::write(&settings, old.to_string()).unwrap();
     let args = [
         "--previous-bin",
@@ -227,13 +256,16 @@ fn migrate_custom_binary_and_literal_hook_once() {
     ];
     let result = run(&args);
     assert_eq!(result, run(&args));
-    assert_eq!(result["hooks"]["PreToolUse"][0]["hooks"][0], other);
+    assert_eq!(
+        result["hooks"]["PreToolUse"][0]["hooks"],
+        serde_json::json!([other])
+    );
     for (event, offset) in [("PreToolUse", 1), ("SubagentStart", 0), ("SubagentStop", 0)] {
         let groups = result["hooks"][event].as_array().unwrap();
-        assert_eq!(groups.len(), 1);
-        let handlers = groups[0]["hooks"].as_array().unwrap();
-        assert_eq!(handlers.len(), if offset == 1 { 3 } else { 1 });
-        for handler in &handlers[offset..] {
+        assert_eq!(groups.len(), 1 + offset);
+        let handlers = groups[offset]["hooks"].as_array().unwrap();
+        assert_eq!(handlers.len(), 1 + offset);
+        for handler in handlers {
             assert_eq!(handler["command"], "porukka");
             assert_eq!(handler["args"], serde_json::json!(["hook"]));
         }
@@ -317,6 +349,26 @@ fn hook_global_allowed_owners_flag_enforces_gh_repo_targets() {
         Some("acme"),
         "OWNER_NOT_ALLOWED",
     );
+}
+
+#[test]
+fn blank_owner_setting_prefers_writ_over_wh() {
+    for blank in ["", "   "] {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_porukka"))
+            .env("PORUKKA_ALLOWED_OWNERS", blank)
+            .env("WRIT_ALLOWED_OWNERS", "acme")
+            .env("WH_ALLOWED_OWNERS", "other")
+            .arg("hook")
+            .stdin(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child.stdin.take().unwrap().write_all(
+            br#"{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"gh pr view 1 -R acme/project"}}"#
+        ).unwrap();
+        let output = child.wait_with_output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+    }
 }
 
 #[test]
