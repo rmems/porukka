@@ -242,8 +242,7 @@ fn ensure_pre_tool_use(
         let existing = groups
             .iter_mut()
             .filter(|group| matcher_is_bash(group))
-            .filter_map(|group| group.get_mut("hooks")?.as_array_mut())
-            .flatten()
+            .flat_map(existing_handlers)
             .filter(|h| handler_if(h) == Some(condition.as_str()));
         if let Some(updated) = update_matching_handlers(existing, porukka_command, previous) {
             changed |= updated;
@@ -262,7 +261,7 @@ fn ensure_unmatched_event(
     previous: Option<&str>,
 ) -> bool {
     let groups = event_groups(hooks, event);
-    let handlers = groups.iter_mut().flat_map(hook_list);
+    let handlers = groups.iter_mut().flat_map(existing_handlers);
     if let Some(updated) = update_matching_handlers(handlers, porukka_command, previous) {
         return updated;
     }
@@ -288,6 +287,14 @@ fn update_matching_handlers<'a>(
 
 fn event_groups(hooks: &mut Value, event: HookEventName) -> &mut Vec<Value> {
     ensure_array(hooks, JsonField(event.as_str()))
+}
+
+fn existing_handlers(group: &mut Value) -> impl Iterator<Item = &mut Value> {
+    group
+        .get_mut("hooks")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
 }
 
 fn hook_list(group: &mut Value) -> &mut Vec<Value> {
@@ -337,12 +344,15 @@ fn is_porukka_hook(handler: &Value, requested: PorukkaCommand<'_>, previous: Opt
 }
 
 fn command_looks_like_porukka(command: &str) -> bool {
-    let name = command
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or(command)
-        .trim_end_matches(".exe");
-    matches!(name, "porukka" | "writ")
+    let name = command.rsplit(['/', '\\']).next().unwrap_or(command);
+    #[cfg(windows)]
+    let lower = name.to_ascii_lowercase();
+    #[cfg(windows)]
+    let name = lower.as_str();
+    matches!(
+        name.strip_suffix(".exe").unwrap_or(name),
+        "porukka" | "writ"
+    )
 }
 
 fn update_handler_command(handler: &mut Value, porukka_command: PorukkaCommand<'_>) -> bool {
@@ -407,6 +417,38 @@ mod tests {
         let (merged, _) = merge_hook_block(existing, PorukkaCommand("porukka"), None);
         assert_eq!(merged["hooks"]["PreToolUse"][0]["hooks"][0], other);
         assert!(!merge_hook_block(merged, PorukkaCommand("porukka"), None).1);
+    }
+
+    #[test]
+    fn migration_preserves_unrelated_event_groups() {
+        let (mut settings, _) = merge_hook_block(json!({}), PorukkaCommand("writ"), None);
+        let groups = settings["hooks"]["SubagentStart"].as_array_mut().unwrap();
+        let unrelated = [json!({"matcher":"other"}), json!({"hooks":"custom"})];
+        groups.extend(unrelated.clone());
+        let (merged, _) = merge_hook_block(settings, PorukkaCommand("porukka"), None);
+        assert_eq!(
+            &merged["hooks"]["SubagentStart"].as_array().unwrap()[1..],
+            &unrelated
+        );
+    }
+
+    #[test]
+    fn migration_respects_platform_executable_case() {
+        let old = PorukkaCommand(r"C:\Tools\WRIT.EXE");
+        let (settings, _) = merge_hook_block(json!({}), old, None);
+        let (merged, _) = merge_hook_block(settings, PorukkaCommand("porukka"), None);
+        let handlers = merged["hooks"]["PreToolUse"][0]["hooks"]
+            .as_array()
+            .unwrap();
+        assert_eq!(handlers.len(), if cfg!(windows) { 2 } else { 4 });
+        assert_eq!(
+            handlers[0]["command"],
+            if cfg!(windows) {
+                "porukka"
+            } else {
+                old.as_str()
+            }
+        );
     }
 
     #[test]

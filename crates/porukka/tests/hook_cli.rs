@@ -247,7 +247,12 @@ fn migrate_custom_binary_and_literal_hook_once() {
         0,
         serde_json::json!({"matcher":"Bash","hooks":[other.clone()]}),
     );
-    let current = serde_json::json!({"type":"command","command":"porukka","args":["hook"],"if":"Bash(git *)"});
+    let current = serde_json::json!({
+        "type": "command",
+        "command": "porukka",
+        "args": ["hook"],
+        "if": "Bash(git *)"
+    });
     old["hooks"]["PreToolUse"][0]["hooks"]
         .as_array_mut()
         .unwrap()
