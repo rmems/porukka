@@ -244,12 +244,9 @@ fn ensure_pre_tool_use(
             .filter(|group| matcher_is_bash(group))
             .filter_map(|group| group.get_mut("hooks")?.as_array_mut())
             .flatten()
-            .find(|h| {
-                handler_if(h) == Some(condition.as_str())
-                    && is_porukka_hook(h, porukka_command, previous)
-            });
-        if let Some(existing) = existing {
-            changed |= update_handler_command(existing, porukka_command);
+            .filter(|h| handler_if(h) == Some(condition.as_str()));
+        if let Some(updated) = update_matching_handlers(existing, porukka_command, previous) {
+            changed |= updated;
         } else {
             hook_list(&mut groups[first_bash]).push(hook_handler(porukka_command, Some(condition)));
             changed = true;
@@ -265,17 +262,28 @@ fn ensure_unmatched_event(
     previous: Option<&str>,
 ) -> bool {
     let groups = event_groups(hooks, event);
-    if let Some(existing) = groups
-        .iter_mut()
-        .flat_map(hook_list)
-        .find(|h| is_porukka_hook(h, porukka_command, previous))
-    {
-        return update_handler_command(existing, porukka_command);
+    let handlers = groups.iter_mut().flat_map(hook_list);
+    if let Some(updated) = update_matching_handlers(handlers, porukka_command, previous) {
+        return updated;
     }
     groups.push(json!({
         "hooks": [hook_handler(porukka_command, None)]
     }));
     true
+}
+
+// None means this event needs a new handler. Update every existing match
+// so an already-current handler cannot hide an older executable.
+fn update_matching_handlers<'a>(
+    handlers: impl Iterator<Item = &'a mut Value>,
+    command: PorukkaCommand<'_>,
+    previous: Option<&str>,
+) -> Option<bool> {
+    let mut changed = None;
+    for handler in handlers.filter(|h| is_porukka_hook(h, command, previous)) {
+        *changed.get_or_insert(false) |= update_handler_command(handler, command);
+    }
+    changed
 }
 
 fn event_groups(hooks: &mut Value, event: HookEventName) -> &mut Vec<Value> {

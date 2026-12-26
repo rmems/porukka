@@ -247,6 +247,11 @@ fn migrate_custom_binary_and_literal_hook_once() {
         0,
         serde_json::json!({"matcher":"Bash","hooks":[other.clone()]}),
     );
+    let current = serde_json::json!({"type":"command","command":"porukka","args":["hook"],"if":"Bash(git *)"});
+    old["hooks"]["PreToolUse"][0]["hooks"]
+        .as_array_mut()
+        .unwrap()
+        .push(current.clone());
     fs::write(&settings, old.to_string()).unwrap();
     let args = [
         "--previous-bin",
@@ -258,7 +263,7 @@ fn migrate_custom_binary_and_literal_hook_once() {
     assert_eq!(result, run(&args));
     assert_eq!(
         result["hooks"]["PreToolUse"][0]["hooks"],
-        serde_json::json!([other])
+        serde_json::json!([other, current])
     );
     for (event, offset) in [("PreToolUse", 1), ("SubagentStart", 0), ("SubagentStop", 0)] {
         let groups = result["hooks"][event].as_array().unwrap();

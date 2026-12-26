@@ -4,6 +4,7 @@ use std::process::Command;
 fn supervisor_uses_first_nonempty_timeout_and_validates_it() {
     let binary = env!("CARGO_BIN_EXE_porukka");
     for (current, legacy, expected) in [
+        ("", "", 0),
         ("", "5", 0),
         ("0", "invalid", 0),
         ("invalid", "5", 2),

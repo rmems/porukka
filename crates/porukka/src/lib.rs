@@ -210,11 +210,10 @@ enum WorktreeAction {
 
 // Let clap validate legacy values exactly like the new settings, including
 // malformed values. Explicit flags still take precedence.
-fn timeout_key(current: &'static str, aliases: &[&'static str]) -> &'static str {
+fn timeout_key(current: &'static str, aliases: &[&'static str]) -> Option<&'static str> {
     std::iter::once(current)
         .chain(aliases.iter().copied())
         .find(|key| std::env::var_os(key).is_some_and(|value| !value.is_empty()))
-        .unwrap_or(current)
 }
 
 /// Timeout-policy knobs for `porukka supervisor run`, grouped so the many
