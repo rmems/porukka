@@ -1,6 +1,6 @@
 # Response envelope examples
 
-Every fixture here is captured from the `writ` binary and then pretty-printed.
+These examples show the Porukka CLI wire format. Some captures predate the rename. Worktree paths and job IDs are illustrative.
 Re-capture rather than hand-editing — three fixtures that previously lived here
 were fiction, and nothing caught it because nothing compared them to real output:
 
@@ -30,7 +30,7 @@ Dispatched commands use these envelope names under `--json`; hook protocol and p
 | `lease inspect\|reconcile` | `lease.inspect` / `lease.reconcile` |
 | `coord announce\|show\|list\|inbox\|drift\|send\|ack\|pause\|handoff` | `coord.announce` etc. (see [Coord fixtures](#coord-fixtures)) |
 | `attribution format` | `attribution.format` |
-| `supervisor run` | `supervisor.run` (also `--idle`/`--stall`, `--grace`, `--progress-secs`, `WRIT_SUPERVISOR_*`; see [timeout-policy.md](../timeout-policy.md)) |
+| `supervisor run` | `supervisor.run` (also `--idle`/`--stall`, `--grace`, `--progress-secs`, `PORUKKA_SUPERVISOR_*`; see [timeout-policy.md](../timeout-policy.md)) |
 | `install` | `cli.install` |
 | `hook` | no envelope even under `--json`: PreToolUse is allow/block via exit code; a WorktreeCreate event prints the registered checkout path only when the path is an existing git checkout — missing, nonexistent, or non-git paths produce no stdout |
 
@@ -38,11 +38,11 @@ Dispatched commands use these envelope names under `--json`; hook protocol and p
 with exit code 2 instead of an envelope:
 
 ```console
-$ writ --json git-safe push --force
-writ: policy violation [BARE_FORCE_PUSH]: bare --force/-f is not allowed; use --force-with-lease only
+$ porukka --json git-safe push --force
+porukka: policy violation [BARE_FORCE_PUSH]: bare --force/-f is not allowed; use --force-with-lease only
 
-$ writ --json gh-safe pr checkout 1
-writ: policy violation [MERGE_BLOCKED]: gh command changes the local checkout; use assigned-branch git operations
+$ porukka --json gh-safe pr checkout 1
+porukka: policy violation [MERGE_BLOCKED]: gh command changes the local checkout; use assigned-branch git operations
 ```
 
 So `git-safe` and `gh-safe` *do* emit `git.safe` / `gh.safe` envelopes on success —
@@ -50,13 +50,13 @@ see `git-safe-success.json` — but a rejected command is not reported that way.
 bracketed token is the stable `PolicyCode`; parse that rather than the prose.
 
 An earlier revision of this file claimed those two commands never emit an envelope
-at all, and that `cli.bootstrap` did not exist. Both were wrong: `writ --json` with
+at all, and that `cli.bootstrap` did not exist. Both were wrong: `porukka --json` with
 no subcommand emits `cli.bootstrap`, which is what `bootstrap.json` records.
 
 ## Coord fixtures
 
 Captured from a throwaway repository (`acme/sample`, one linked worktree `job-a`) with its own
-`WRIT_LEASE_PATH`, so the ids and generations start at 1. Two fields are redacted
+`PORUKKA_LEASE_PATH`, so the ids and generations start at 1. Two fields are redacted
 for portability: `worktree_path` is replaced with `/path/to/job-a` and
 `start_commit` with `<start-commit>`; everything else is verbatim binary output.
 
@@ -70,21 +70,21 @@ for portability: `worktree_path` is replaced with `/path/to/job-a` and
 
 ```bash
 cargo build
-writ --json                                   # cli.bootstrap
-writ --json status                            # cli.status
-writ --json git-safe --repo <repo> rev-parse --is-inside-work-tree   # git.safe
-writ --json ci classify --file docs/examples/ci-classify-input.json  # ci.classify
-writ --json worktree list                     # worktree.list
-writ --json worktree register <path>          # worktree.register
-writ --json attribution format --body "Looks good!"   # attribution.format
-# coord fixtures (separate WRIT_LEASE_PATH, WRIT_ALLOWED_OWNERS=acme, see "Coord fixtures").
-# Register job-a with that WRIT_LEASE_PATH set so announce finds its lease in the same store:
-writ --json worktree register /path/to/job-a  # worktree.register in the fixture store
+porukka --json                                   # cli.bootstrap
+porukka --json status                            # cli.status
+porukka --json git-safe --repo <repo> rev-parse --is-inside-work-tree   # git.safe
+porukka --json ci classify --file docs/examples/ci-classify-input.json  # ci.classify
+porukka --json worktree list                     # worktree.list
+porukka --json worktree register <path>          # worktree.register
+porukka --json attribution format --body "Looks good!"   # attribution.format
+# coord fixtures (separate PORUKKA_LEASE_PATH, PORUKKA_ALLOWED_OWNERS=acme, see "Coord fixtures").
+# Register job-a with that PORUKKA_LEASE_PATH set so announce finds its lease in the same store:
+porukka --json worktree register /path/to/job-a  # worktree.register in the fixture store
 # Before drift/handoff: commit src/a/mod.rs and leave src/b/mod.rs untracked in the
 # registered checkout, otherwise both report empty paths:
-writ --json coord announce acme sample job-a --agent agent-a --session sess-a --intent "implement module a" --path src/a   # coord.announce
-writ --json coord drift acme sample job-a                                                                              # coord.drift
-writ --json coord handoff acme sample job-a --agent agent-a --to-agent agent-b --generation 1 --body "handing off"     # coord.handoff
+porukka --json coord announce acme sample job-a --agent agent-a --session sess-a --intent "implement module a" --path src/a   # coord.announce
+porukka --json coord drift acme sample job-a                                                                              # coord.drift
+porukka --json coord handoff acme sample job-a --agent agent-a --to-agent agent-b --generation 1 --body "handing off"     # coord.handoff
 # error envelope, no repository mutation:
-writ --json worktree create --schema-version 2 --repo <repo> <owner> <repo-name> <job> <branch>  # deprecated
+porukka --json worktree create --schema-version 2 --repo <repo> <owner> <repo-name> <job> <branch>  # deprecated
 ```

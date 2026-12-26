@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Link this clone of `writ` into agent skill roots so SKILL.md is discoverable.
+# Link this clone of `porukka` into agent skill roots so SKILL.md is discoverable.
 #
 # One real directory, many symlinks. Linux/macOS (and WSL) first.
-# Does not register Claude Code hooks; that is the unbuilt `writ install` (#124).
+# Does not register Claude Code hooks; that is the separate `porukka install`.
 set -euo pipefail
 
-SKILL_NAME="writ"
+SKILL_NAME="porukka"
 FORCE=0
 CLONE_DIR=""
 declare -a ROOT_ARGS=()
@@ -14,7 +14,7 @@ usage() {
   cat <<'EOF'
 Usage: install-skill.sh [--root ROOT[,ROOT...]] [--force] [--clone-dir PATH]
 
-Symlink this repository into agent skill roots so <root>/writ/SKILL.md resolves.
+Symlink this repository into agent skill roots so <root>/porukka/SKILL.md resolves.
 
 Options:
   --root ROOT     Skill root(s) to update. Repeatable, or comma-separated.
@@ -23,7 +23,7 @@ Options:
   --force         Replace a conflicting path (non-symlink or different symlink).
   --clone-dir P   Repository root that contains SKILL.md.
                   Default: git toplevel of this script, else the parent of scripts/.
-                  Override: WRIT_CLONE (legacy: WORKTREES_HIVES_CLONE)
+                  Override: PORUKKA_CLONE (legacy: WRIT_CLONE, WORKTREES_HIVES_CLONE)
   -h, --help      Show this help.
 
 Examples:
@@ -154,7 +154,7 @@ expand_roots() {
 
 # True if $1 is $2 or a path under $2. Both arguments must be absolute
 # physical paths (no trailing slash). The trailing-slash test avoids
-# treating /tmp/writ-extra as inside /tmp/writ.
+# treating /tmp/porukka-extra as inside /tmp/porukka.
 path_is_inside() {
   local inner=$1
   local outer=$2
@@ -245,10 +245,12 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$CLONE_DIR" ]]; then
-  if [[ -n "${WRIT_CLONE:-}" ]]; then
+  if [[ -n "${PORUKKA_CLONE:-}" ]]; then
+    CLONE_DIR="$PORUKKA_CLONE"
+  elif [[ -n "${WRIT_CLONE:-}" ]]; then
     CLONE_DIR="$WRIT_CLONE"
   elif [[ -n "${WORKTREES_HIVES_CLONE:-}" ]]; then
-    echo "install-skill.sh: WORKTREES_HIVES_CLONE is deprecated; use WRIT_CLONE" >&2
+    echo "install-skill.sh: WORKTREES_HIVES_CLONE is deprecated; use PORUKKA_CLONE" >&2
     CLONE_DIR="$WORKTREES_HIVES_CLONE"
   else
     CLONE_DIR="$(default_clone_dir)"
@@ -257,6 +259,19 @@ fi
 
 CLONE_ABS="$(abs_dir "$CLONE_DIR")"
 [[ -f "$CLONE_ABS/SKILL.md" ]] || die "SKILL.md not found in $CLONE_ABS (is --clone-dir the repo root?)"
+
+# A legacy clone variable may still point to a checkout advertising the Writ skill.
+awk -v expected="$SKILL_NAME" '
+  { sub(/\r$/, "") }
+  NR == 1 { if ($0 != "---") exit 1; next }
+  /^---$/ { closed = 1; exit }
+  /^name:[[:space:]]*/ {
+    sub(/^name:[[:space:]]*/, "")
+    sub(/[[:space:]]+$/, "")
+    valid = ($0 == expected || $0 == "\"" expected "\"" || $0 == "\047" expected "\047")
+  }
+  END { if (!closed || !valid) exit 1 }
+' "$CLONE_ABS/SKILL.md" || die "expected name: $SKILL_NAME in $CLONE_ABS/SKILL.md; select an updated checkout with --clone-dir"
 
 [[ -n "${HOME:-}" ]] || die "HOME is unset"
 [[ -d "$HOME" ]] || die "HOME is not a directory: $HOME"
@@ -281,4 +296,4 @@ echo "Next steps:"
 echo "  1. Restart the agent (new session) so it rescans skill roots."
 echo "  2. List skills, or run: /skills $SKILL_NAME"
 echo "Uninstall: remove the symlink(s) above; keep the clone if you still build from it."
-echo "This does not run 'writ install' (Claude Code hooks). That command is not built yet (#124)."
+echo "This does not run 'porukka install' (Claude Code hooks)."

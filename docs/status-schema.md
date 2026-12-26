@@ -1,13 +1,13 @@
 # Status JSON Schema
 
-`writ status --json` and `writ jobs --json` report **local collaboration state**
+`porukka status --json` and `porukka jobs --json` report **local collaboration state**
 from the SQLite lease store (`leases` + `agents`). Human output is formatted from
 the same snapshot. This is not a GitHub PR/check/merge gate and does not revive
 the deleted Python orchestrator or `watched.json`.
 
 ## Envelope
 
-All status responses use the shared CLI envelope (`crates/writ-core/src/contract.rs`)
+All status responses use the shared CLI envelope (`crates/porukka-core/src/contract.rs`)
 with **`schema_version: 2`**. Version 2 is the lease-backed collaboration contract:
 `process_state` / `ci_class` serialize as `unknown`, and `collaboration_state` /
 `lease_mode` are first-class fields. Strict consumers of the earlier five-value
@@ -124,7 +124,7 @@ supervisor hang residual; see `timeout_class`). Lease-backed rows emit
 Agents are listed separately because the store does not join them to lease rows.
 
 `JobStatus.ci_class` is a job-level rollup, not Class A/B/C. Map it from
-`writ --json ci classify` → `data.collaboration.ci_class` when a classify
+`porukka --json ci classify` → `data.collaboration.ci_class` when a classify
 result is available: `fail` only for GitHub-required failures; advisory,
 pending, skipped, external-access, and unknown requiredness stay non-fail.
 A skipped analysis is not a performed pass. Copy `residual_codes` into
@@ -227,7 +227,7 @@ within that version. Removals or semantic renames require a further bump.
 
 | Command | Description |
 | --- | --- |
-| `writ status --json` | Emit the collaboration snapshot. |
-| `writ jobs --json` | Alias for `writ status --json`. |
+| `porukka status --json` | Emit the collaboration snapshot. |
+| `porukka jobs --json` | Alias for `porukka status --json`. |
 
 Without `--json`, both commands print a human summary of the same snapshot.
