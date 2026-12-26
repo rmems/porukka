@@ -213,7 +213,7 @@ enum WorktreeAction {
 fn timeout_key(current: &'static str, aliases: &[&'static str]) -> &'static str {
     std::iter::once(current)
         .chain(aliases.iter().copied())
-        .find(|key| std::env::var_os(key).is_some())
+        .find(|key| std::env::var_os(key).is_some_and(|value| !value.is_empty()))
         .unwrap_or(current)
 }
 
