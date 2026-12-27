@@ -22,6 +22,7 @@ pub mod porcelain;
 mod pr_import;
 pub mod state;
 pub mod status;
+mod store_support;
 pub mod supervisor;
 pub mod timeout_policy;
 pub mod watchlist;

@@ -5,6 +5,7 @@ use std::sync::atomic::Ordering;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::error::{Error, LeaseAttentionFailure, PolicyCode};
+pub(super) use crate::store_support::{now_secs, sqlite_error as lease_err};
 
 use super::{AllocationInspection, AllocationState, Lease, OPERATION_SEQ, ReconcileOutcome};
 
@@ -46,20 +47,6 @@ pub fn attention_error(lease: &Lease, inspection: &AllocationInspection) -> Erro
         head_commit: inspection.head_commit.clone(),
         worktree_registered: inspection.worktree_registered,
     }))
-}
-
-pub(super) fn lease_err(context: &'static str, err: rusqlite::Error) -> Error {
-    Error::LeaseStore {
-        context,
-        message: err.to_string(),
-    }
-}
-
-pub(super) fn now_secs() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
-        .unwrap_or(0)
 }
 
 pub(super) fn new_operation_id() -> String {
