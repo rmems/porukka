@@ -2,7 +2,7 @@
 
 **Can a team of small local models solve more tasks correctly than one generalist on the same consumer GPU budget?** Porukka is a research project about when specialist models should work together, what evidence they should share and when to stop.
 
-The Rust CLI works today. It tracks ownership, messages and handoffs across workers on one machine. The [research plan](docs/research.md) describes experiments that will use those capabilities. No advantage for a specialist team has been established.
+The Rust CLI tracks ownership, messages and handoffs across workers on one machine. The planned small-model experiments test whether local specialists can improve independently verified results under matched resource budgets. The first pilot, E4, compares programmer self-review with feedback from a second model configuration using sequential inference. The [research plan and qualification guide](docs/research.md) lists the candidates and explains how to pin configurations, check runtime compatibility and record measured results before comparing models.
 
 ## First study
 
