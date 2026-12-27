@@ -23,7 +23,7 @@ For stacked pull requests, review and fix the bottom PR before its children. Re-
 - [ ] Existing task context and delivered scope are represented accurately; no tracker mirror or extra ticket is required.
 - [ ] Generated replies identify the agent. Review-fix replies include the pushed commit SHA. Coordination messages and no-code-change replies do not invent a SHA.
 - [ ] Attribution is audited only on commits reachable from the submitted PR head and not its base, excluding synthetic review-merge/checkout and test-fixture commits. The Git author is the primary author, `Co-authored-by` credits an additional contributor, and `Agent` identifies the coding agent; the presence of one does not prove another.
-- [ ] Every Codex-authored commit in that submitted range contains exact `Agent: Codex` and `Co-authored-by: Codex <noreply@openai.com>` trailers without rewriting Cursor-attributed history.
+- [ ] The primary author and any agent or co-author trailers reflect the actual contributors. Preserve genuine credit and follow the [attribution policy](AGENTS.md#attribution-semantics).
 - [ ] Readiness claims have risk-appropriate independent review and measured validation. Checkpoints identify unrun or failing checks.
 
 ### Safety

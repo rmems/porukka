@@ -1,148 +1,38 @@
 # AGENTS.md
 
-See @CLAUDE.md for additional repository context. The @-mention makes Amp load it; Amp reads `CLAUDE.md` on its own only when no `AGENTS.md` exists. Where the two files overlap, this file takes precedence, as `CLAUDE.md` itself states.
+This is the repository contribution contract. See @CLAUDE.md for host-specific guidance. The operator defines the authorized scope. Use the existing task context and tracker when supplied. [README.md](README.md) describes the project and [the research plan](docs/research.md) and [public roadmap](https://github.com/rmems/porukka/issues/246) define the proposed experiments. Learned recommendations cannot authorize execution, spending, or verification.
 
-## Purpose
+## Local collaboration (allowed)
 
-Porukka studies whether local specialist models improve independently verified outcomes under matched resource budgets. Follow the [research plan](docs/research.md) and [#246](https://github.com/rmems/porukka/issues/246). Keep experimental capabilities distinct from shipped commands. Learned recommendations never authorize execution, spending or verification.
+- Confirm the repository, assigned checkout and branch, base and upstream before editing or publishing. Inspect existing changes and peer ownership. Each independent writer owns one isolated checkout and branch. Read-only helpers may share a checkout.
+- Preserve live assignments and all work in progress. Merge, rebase, and cherry-pick compatible peer work into your assigned branch. Commit or stash your own changes before integration that would put them at risk, and use the normal continue, abort, or quit commands to recover.
+- Treat overlap as a signal to coordinate with the owner. Agree on a split, sequence, or handoff, pick one integration owner, and process stacked PRs from the bottom up. Use the existing lease store for coordination and recovery.
+- Scoped implementation authorizes ordinary local changes, tested commits, pushes, and reviewable PRs unless the operator withholds an action. Use authorized host tools. Registration, wrappers, and hooks are optional.
 
-The current CLI is a Rust-first, provider-neutral coordination layer for parallel coding agents. Native harnesses create workers and checkouts. Porukka records identity and ownership in a shared same-host SQLite store, exposes collaboration status, and supplies bounded process supervision. Claims, messages and handoffs build on that store; see the current capability inventory in [README.md](README.md).
+## Enforcement layers
 
-This is the repository contribution contract. `CLAUDE.md`, `SKILL.md`, `REVIEW.md` and workflows link here and specialize their own surfaces. User instructions determine the authorized scope. GitHub owns remote permissions, repository rules, reviews, checks and merge policy.
+The harness owns workers, checkouts, scheduling, model serving, and execution permissions. Rust owns coordination through one same-host SQLite store and applies helper-specific identity, WIP, repository-target, lease, and process checks. See the [CLI contract](docs/cli-contract.md) and [safety model](docs/safety-model.md) for the enforcement boundaries and advisory signals.
 
-## Non-negotiable safety
+Optional hooks enforce those checks on recognized commands. Host scripts and opaque API payloads can exceed what a helper inspects. Opt-in hook installation preserves unrelated hooks. See [installation and migration](docs/install.md), [ADR 0001](docs/adr/0001-rust-only-v1-runtime-and-babysit-pr-boundary.md), and the [timeout policy](docs/timeout-policy.md) for historical and recovery details.
 
-[`docs/safety-model.md`](docs/safety-model.md) separates the integrity invariants Rust enforces from the advisory collaboration signals, with the tests behind each.
+## Remote GitHub merges
 
-### Core prohibitions
+GitHub owns remote authorization, repository rules, reviews, required checks, and merge policy. Perform a merge only when the operator or established automation policy authorizes it. Remote-only operations require no local checkout. Change repository settings or release only when separately authorized.
 
-- Preserve another worker's checkout, branch and uncommitted changes. Never seize a live assignment or discard WIP to make integration easier.
-- Never use bare `git push --force` or `git push -f`. Use `--force-with-lease` only for an authorized rewrite of your own branch after verifying the expected remote ref.
-- Keep edits within the assigned checkout and scope. Verify repository and branch identity before local mutation or publication.
-- Never fabricate a pushed SHA, a successful check, a completed handoff, or a merge. A rejected push is not delivery.
-- Preserve commit attribution. Do not rewrite another agent's commit solely to change credit.
+Never use bare `git push --force` or `git push -f`. Use `--force-with-lease` only for an authorized rewrite of your own branch after verifying the branch, remote, and exact expected remote ref. Reconcile unexpected peer pushes first. Preserve shared history and contributor credit.
 
-### Local collaboration (allowed)
+## Attribution semantics
 
-Merge, rebase and cherry-pick compatible peer work into the assigned branch. Branch names are not a permission system. Resolve ordinary conflicts in the assigned checkout, use `--continue`, `--abort` or `--quit` as appropriate, and preserve uncommitted work. Porukka's direct local merge helpers conservatively refuse dirty-tree integration; commit or stash your own WIP first.
+The primary Git author identifies the responsible contributor. Use the actual human or agent identity. Add an `Agent` or `Co-authored-by` trailer only when the identity and contribution are accurate. A model name alone does not identify the agent that performed the work.
 
-Direct `git-safe` branch pinning with `--expected-branch` is optional; omitting it does not prove runtime assignment or consult registration. Supervision requires that pin for direct mutating Git commands. See the [CLI contract](docs/cli-contract.md#state-and-authority-boundaries) for the checks each path provides.
-
-Each independent writer owns its checkout and branch. Read-only helpers may inspect the current checkout without creating a worktree, branch, issue or PR. Reuse a suitable existing checkout; create a separate checkout when independent writes need isolation. Harnesses choose its location. Registration and supervision do not require placement beneath a porukka-managed root.
-
-Overlapping filenames across separate branches are a coordination signal. Identify the owner, agree on a split or handoff, and select one integration owner. Keep useful ownership, conflict and recovery state in the existing lease store. Do not invent another coordination database. Process stacked PRs from the bottom upward.
-
-### Remote GitHub merges
-
-GitHub decides whether a remote operation is permitted. Porukka does not maintain a second merge approval protocol or ban remote PR merge, readiness, update-branch, auto-merge or merge modes. Admission through a helper is not operator authorization: perform remote merges only when the user or established automation policy authorized them. A request to implement or review a PR alone does not authorize merging it.
-
-Remote-only GitHub actions need no local branch or checkout. Operations that switch or delete the local job branch remain local ownership concerns. Report missing GitHub protection accurately; do not change repository settings unless requested.
-
-### Allow-list for force-with-lease
-
-Before an authorized `--force-with-lease` push, verify the assigned branch, intended remote, and exact remote ref. Stop on an unexpected peer push until it is reconciled. Never rewrite shared history merely to simplify a review.
-
-### Attribution semantics
-
-The primary Git author identifies the responsible contributor. `Co-authored-by` credits an additional contributor. `Agent` identifies the coding agent. Every Codex-authored commit contains:
-
-```text
-Agent: Codex
-Co-authored-by: Codex <noreply@openai.com>
-```
-
-Audit commits reachable from the submitted PR head and not its base. Exclude synthetic review merges and test fixtures. A co-author trailer alone does not prove the primary author. Review replies that report a pushed fix include the real pushed SHA and agent attribution; coordination and no-code messages need no invented SHA or prior push. The attribution formatter is optional.
-
-### Team-maintainer operating model
-
-- **Task context:** Use the request or existing task supplied by the operator. Maintainers use Linear when useful; external contributors need no private tracker account. Do not create GitHub issue twins, mirror databases or extra tickets as an implementation prerequisite. Native task tools are optional. The repository has no Beads integration; no tracker installation, claim, migration or sync is required.
-- **Isolation and identity:** Inspect the assigned checkout, current branch, relevant base and expected upstream. Preserve existing WIP and branch history. A branch need not equal the remote base before an edit or checkpoint; reconcile actual conflicts and unexpected peer changes before integrating or publishing.
-- **Autonomy:** Scoped implementation authorizes ordinary local changes, tested commits, pushes and reviewable PRs unless the user withholds an action. One controller owns publication for each assignment. Handle safe in-scope repairs without repeated confirmation.
-- **Checkpointing:** Focused checks and honest test status are sufficient to publish a checkpoint or draft. Missing optional helpers, tracker setup, a required rebase ritual, metadata paperwork or a full-suite rerun must not prevent useful work from being saved.
-- **Readiness:** Before claiming review/merge readiness, obtain an independent review appropriate to risk, run the relevant native gates on the submitted code, address actionable findings, and inspect the current GitHub checks. An unrun or failed gate remains an explicit residual. Do not weaken checks or relabel a checkpoint as ready.
-- **Tools:** Use tools authorized by the host. Registration, wrappers, hooks, attribution and companion monitoring are helpers, not mandatory task-entry gates. Be explicit about which checks a chosen path provides.
-
-### Branch/worktree pre-edit checklist
-
-Confirm the intended repository, assigned checkout and branch; inspect existing changes and peer ownership. Work in that checkout. Reuse it when safe. Resolve genuine ownership collisions or destructive/out-of-scope steps before proceeding; ordinary local conflicts and stale primary checkouts are recoverable.
-
-### Enforcement layers
-
-Rust implements the checks of the helper being called: local branch identity, WIP preservation, safe push forms, explicit repository targeting, lease transitions and process containment. `PORUKKA_ALLOWED_OWNERS` / explicit API arguments supply repository owners; no personal/org default is compiled in. Legacy managed lifecycle path checks remain confined to those deprecated commands.
-
-Porukka is not a recursive shell sandbox or a universal remote authorization engine. Host scripts and opaque API payloads can perform actions beyond argv inspection. The harness owns execution permissions; GitHub owns remote authorization. Installing hooks is opt-in and must preserve unrelated user hooks.
-
-## Session Completion
-
-Deliver the requested change with measured validation and a reviewable PR when authorized. Report the actual pushed SHA, local/hosted checks, review state and remaining work. Update only the tracker already used for the task. Do not require duplicate reports or tracker mirrors. Monitoring is optional and belongs to the installed companion `babysit-pr` skill. Merge and release actions require their own authorization.
-
-## Architecture
-
-The v1 decision that `porukka` is the only authoritative runtime, that `SKILL.md` files are thin clients, and that Codex `babysit-pr` is not replaced by a `porukka` skill repo is recorded in [ADR 0001](docs/adr/0001-rust-only-v1-runtime-and-babysit-pr-boundary.md).
-
-`porukka` is a **Rust workspace**. One binary owns both layers:
-
-- **Coordination state** — `porukka worktree register`/`unregister`/`inspect`/`list` and `porukka hook` grant and release SQLite lease rows (`leases` + `agents`) for harness-created checkouts. `porukka status` / `porukka jobs` read that same store. Path scopes, declared-path overlap, messages/handoffs, and ownership transfer build on this store — no second database. `state.rs` still only *reads* leftover `watched.json`; that file is superseded by the lease store, not given a writer, and is not the status authority.
-- **Safety boundary** — checkout/branch identity, process supervision/timeouts, WIP preservation, and force-with-lease-only pushes, enforced at the process boundary to protect WIP and coordination integrity.
-- **Agent skill (`SKILL.md`)** — portable prompts describing when and how agents call the CLI on any platform.
-
-```text
-Harness (Cursor / Claude Code / Codex / git)
-       |
-       | creates + isolates workers and checkouts
-       v
-Claude Code hooks (PreToolUse, SubagentStart/Stop; WorktreeCreate/WorktreeRemove are
-  coordination-only and no longer installed by `porukka install`)
-       |
-       | hook JSON on stdin; exit 2 blocks, and cannot be overridden
-       v
-Rust binary: porukka -> porukka-core
-       |  SQLite coordination store (leases, agents) — same host
-       |  validated subprocess operations
-       v
-git / gh / operating system
-       |
-       v
-GitHub (source, PRs, reviews, checks) · Linear (task tracking)
-```
-
-| Layer | Responsibilities |
-| --- | --- |
-| Agent skill | Describe when to discover work, spawn subagents, and report results. The installed companion `babysit-pr` skill handles interactive PR monitoring. Prompt content is portable guidance, not a security boundary. |
-| Rust core and CLI | Hold SQLite lease rows, register checkouts, validate helper-specific paths, supervise child processes, verify local branches, protect WIP and check explicit repository targets, dispatch `porukka hook`. Path claims, messaging and handoff use that same store. |
-| External tools | Git and GitHub helpers apply their documented checks to direct invocations. GitHub repository rules own protected-branch merges; Linear owns task tracking. The OS supplies filesystem and process primitives. |
-
-**Optional hook boundary.** Installed hooks apply these checks to recognized host events and commands; an exit-2 rejection cannot be overridden by another allow result. They do not recursively inspect arbitrary scripts or opaque API payloads. A host may use its authorized native workflow without installing porukka hooks.
+Audit the submitted PR commits relative to their base, excluding synthetic review merges and test fixtures. Review replies reporting a pushed fix include the real SHA and agent attribution. Coordination and no-code messages need no SHA. The [attribution formatter](SKILL.md#reply-attribution) is optional.
 
 ## Source ownership
 
-### Rust
+Keep local integrity and coordination checks in `crates/porukka-core` and cover the branch, path, and WIP risks of new mutations. Use Git subprocesses. The `crates/porukka` CLI parses arguments, calls core, and maps results to human output, JSON, and exit codes. Keep portable agent procedures in [SKILL.md](SKILL.md).
 
-Rust code lives in `crates/`:
+## Session Completion
 
-- `crates/porukka-core/` is the reusable library and source of truth for worktrees, state, process execution, paths, and safety policy.
-- `crates/porukka/` is the `porukka` command-line adapter. It parses arguments, calls `porukka-core`, emits human or JSON output, and maps policy failures to exit code 2.
+Publish a verified checkpoint or reviewable PR when authorized. Before claiming readiness, obtain independent review appropriate to the change, run the relevant native gates, address actionable findings, and inspect current GitHub checks. See the [review checklist](REVIEW.md).
 
-Keep local integrity and coordination checks in `porukka-core`, not only in the CLI parser. Invoke Git as a subprocess rather than through libgit2. Test each new local mutation for its actual branch, path and WIP risks; remote-only operations need no local branch gate. The optional hook dispatcher (`crates/porukka-core/src/hook.rs`) applies the same checks to recognized PreToolUse commands; worktree lifecycle events routed to it are coordination-only, never filesystem mutations.
-
-### Agent skill
-
-The installable `SKILL.md` will own platform-facing prompts and command guidance. It may adapt spawning instructions to a host platform, but it must preserve ownership and WIP and accurately describe the optional Rust helpers. A host may use its authorized native tools directly.
-
-## Data flow
-
-**Supported today.** Checkout registration (`porukka worktree register`/`unregister`/`inspect`/`list`), `porukka status` / `porukka jobs` (lease-store snapshot), `porukka git-safe` / `porukka gh-safe` / `porukka supervisor`, and `porukka hook` (JSON on stdin) are implemented. The managed lifecycle commands (`worktree create`/`remove`/`prune`) are deprecated. Claude Code does not register that hook until the operator runs `porukka install` (implemented; held back from shared settings pending live hook validation).
-
-1. The operator supplies task scope, optionally through a Linear issue or GitHub PR.
-2. The harness (Claude Code agent teams, `/batch`, Cursor, plain `git worktree add`, or an equivalent) assigns work and creates the isolated checkout wherever it wants.
-3. `porukka worktree register <path>` (or a coordination-only `WorktreeCreate` hook event, where still wired) records a lease row for the existing checkout. Registration never creates, moves, fetches, resets, or deletes anything; a standalone clone and a dirty or detached checkout register fine.
-4. A worker agent changes only that checkout and its branch.
-5. On `PreToolUse`, `porukka hook` checks recognized `git`/`gh` commands for local integrity and configured repository scope; a rejected command exits 2. The same checks are available when `porukka git-safe` / `porukka gh-safe` is invoked.
-6. `porukka worktree unregister` (or a `WorktreeRemove` hook event) releases the lease row. The checkout itself is the harness's to delete — porukka never removes it, and expiring a claim never erases WIP.
-7. The installed companion `babysit-pr` skill handles interactive monitoring after a PR handoff.
-8. A timeout or hang on `porukka supervisor` is a recovery and handoff event: contain the child, record residual state, and leave the harness-owned checkout in place. Policy: [`docs/timeout-policy.md`](docs/timeout-policy.md). Do not improvise a second timeout path in the CLI.
-
-## Related planning
-
-- Maintenance: GitHub [#1](https://github.com/rmems/porukka/issues/1)
-- Maintainer workflow contract: GitHub [#129](https://github.com/rmems/porukka/issues/129) / [PR #130](https://github.com/rmems/porukka/pull/130)
+Report the real pushed SHA, verified local and hosted checks, review state, and any failed or unrun gates. Report rejected pushes and incomplete handoffs as such. Keep reporting in the existing tracker or requested channel. The installed companion `babysit-pr` skill handles optional monitoring.

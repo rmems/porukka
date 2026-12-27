@@ -2,7 +2,7 @@
 
 For the Rust CLI, [build from source](../README.md#install). The following sections describe the **clone + symlink** install for the portable skill in [`SKILL.md`](../SKILL.md). One clone, many skill-root symlinks. It does not require Graphite; plain `git` is enough. `gh` is optional and unused by the installer.
 
-This is **not** `porukka install`, the CLI command that writes the `porukka` hook block into `.claude/settings.json` (implemented; held back from shared settings pending the burn-in). Until hooks are registered, enforcement stays opt-in through `porukka git-safe` / `porukka gh-safe` / `porukka worktree` as described in the [README](../README.md).
+This is **not** `porukka install`, the CLI command that writes the `porukka` hook block into `.claude/settings.json` (implemented; held back from shared settings pending the burn-in). Until hooks are registered, enforcement stays opt-in through `porukka git-safe` / `porukka gh-safe` / `porukka worktree` as described in the [CLI contract](cli-contract.md).
 
 Second-platform smoke testing that consumes these paths was tracked in [#17](https://github.com/rmems/porukka/issues/17) and closed as not planned. The paths below remain the source of truth for a human or later checklist.
 
@@ -15,6 +15,15 @@ The workspace packages are `porukka` and `porukka-core` (Rust import `porukka_co
 - **State.** The default remains `writ/leases.db` under the platform data directory, with the existing `worktrees-hives` fallback. No database copy, reset or schema change is needed. Compare `porukka --json status` with your previous job list before continuing. Finish or hand off jobs under their original repository identity before changing a checkout remote.
 - **Hooks.** Use Claude Code 2.1.139 or later before running `porukka install`. The installer writes the executable and `args` separately, including when migrating a literal `writ hook` command. Inspect your settings before opting in. `porukka install --settings PATH --porukka-bin porukka` recognizes existing Writ hook handlers. The old `--writ-bin` option remains an alias. For a custom executable, pass its exact former command alongside the new one, for example `porukka install --settings PATH --previous-bin /opt/bin/team-writ --porukka-bin porukka`. This matches structured handlers with a single `hook` argument. Check shell wrappers, duplicate entries and manually configured lifecycle hooks separately.
 - **Skills.** Install the new `porukka` link using the instructions below. The selected clone must declare `name: porukka` in its skill front matter. Use `--clone-dir` to override a stale clone variable. Review older `writ` links separately. The installer leaves them in place.
+
+## Runtime paths
+
+The legacy state root resolves to `writ` under the platform data directory, or to the existing `worktrees-hives` directory if `writ` is absent. The resolver uses that directory in place.
+
+- Set `PORUKKA_LEASE_PATH` to override `leases.db` under that root.
+- The legacy watched-state reader uses `watched.json` under that root. Override it with `PORUKKA_STATE_PATH` (older fallback `WH_STATE_PATH`).
+- Deprecated managed worktrees use `worktrees/{owner}/{repo}/{job_id}` under that root. Override the base with `PORUKKA_WORKTREE_BASE` (older fallback `WH_WORKTREE_BASE`). Register and supervise harness-owned checkouts at their existing paths.
+- For the hook executable, use `porukka` on `PATH` or configure `PORUKKA_BIN`. See the [hook boundary](hook-boundary.md).
 
 ## Recommended clone location
 
