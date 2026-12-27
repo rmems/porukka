@@ -109,6 +109,12 @@ when inspection is not possible. Ownership moves only when the target
 acknowledges the current-generation offer; a repeated or stale ACK is rejected
 without touching the checkout.
 
+## GitHub owner allowlist
+
+Use the comma-separated `PORUKKA_ALLOWED_OWNERS` setting (for example, `acme,example-org`) or pass `--allowed-owners` or explicit owners at the API boundary. An empty effective allowlist denies owner-taking operations, including deprecated managed worktree creation and GitHub commands with explicit repository selectors such as `--repo`, `-R`, or `GH_REPO`.
+
+The helper checks literal owners in supported PR and issue URLs and in REST paths such as `repos/OWNER/REPO/...`, `orgs/OWNER/repos`, and `users/OWNER/repos`. REST URL inference recognizes `api.github.com`. URL scheme and DNS host comparisons are case-insensitive. Ports, userinfo, and a trailing DNS dot do not bypass target checks, and malformed authorities are rejected. Owner comparison uses the same case-insensitive rules as repository-slug comparison. Dynamic placeholder expansion, GraphQL node IDs, and opaque request bodies are outside the owner inference boundary. GitHub permissions govern actual remote access.
+
 ## Captured status outcomes
 
 These compact outputs were captured from the built binary at the inspected

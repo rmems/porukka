@@ -19,7 +19,7 @@ CI proves the fail-closed exit: `porukka hook` returns 2 with a policy reason on
 
 In a throwaway git repo, not a live multi-repo settings file:
 
-1. Build `porukka` and put it on `PATH` (or set `PORUKKA_BIN`).
+1. Build `porukka`. The manual commands below assume it is on the host’s `PATH`. Otherwise replace `porukka` in each command with the actual absolute path to the executable, quoted as needed, and keep the `hook` argument. `PORUKKA_BIN` is read by the opt-in installer when it writes settings.
 2. Register only in that throwaway repo's `.claude/settings.json`:
 
 ```json
