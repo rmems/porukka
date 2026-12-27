@@ -1,6 +1,6 @@
 # Review guide
 
-This guide defines the review and pull-request lifecycle for `writ`. It applies to human-authored and agent-authored changes.
+This guide defines the review and pull-request lifecycle for `porukka`. It applies to human-authored and agent-authored changes.
 
 ## Lifecycle
 
@@ -49,13 +49,13 @@ For stacked pull requests, review and fix the bottom PR before its children. Re-
 
 ## Language-specific review notes
 
-`writ` is a Rust workspace. Each area has distinct review concerns:
+`porukka` is a Rust workspace. Each area has distinct review concerns:
 
 ### Rust review notes
 
 Rust owns the hard safety boundary. Reviewers should check:
 
-- Policy is enforced in `writ-core`, not only in `clap` argument definitions.
+- Policy is enforced in `porukka-core`, not only in `clap` argument definitions.
 - Git and GitHub operations use explicit allowlists and structured argument vectors rather than shell command strings.
 - Remote `gh` operations are subject to GitHub authorization and explicit repository targeting, without local checkout/branch prerequisites. Local integration retains expected-branch and dirty-WIP checks.
 - Branch verification occurs immediately before mutation to reduce time-of-check/time-of-use risk.
@@ -78,20 +78,20 @@ cargo test --workspace
 
 Post a review-fix reply only after its commit is pushed. Include attribution on every automated thread reply, optional PR comment, and peer coordination message. Identify the real agent plus task, branch, and session when those exist. After a code fix, include the pushed SHA; for intent/dependency/overlap/help/handoff/conflict messages and when no code changed, include attribution without inventing a SHA. Peers may talk before any push exists.
 
-The optional `writ attribution format` helper lets platforms set `agent_id` (`WRIT_AGENT_ID`) without forking reply logic. Canonical templates live in [`SKILL.md`](SKILL.md#reply-attribution). Thread reply after a successful push:
+The optional `porukka attribution format` helper lets platforms set `agent_id` (`PORUKKA_AGENT_ID`) without forking reply logic. Canonical templates live in [`SKILL.md`](SKILL.md#reply-attribution). Thread reply after a successful push:
 
 ```text
 Fixed the branch check and added the mismatch regression test.
 
 ---
-writ agent: fixed in abc1234
+porukka agent: fixed in abc1234
 ```
 
 Replies may explain why no code change is needed. Resolve a thread only when the concern is addressed or the reviewer has accepted the explanation.
 
 ## Remote GitHub merges
 
-GitHub repository rules, required checks, reviews and permissions decide remote operations. Writ does not duplicate those controls. The operator decides which actions the agent is authorized to request. Report missing protection without changing settings unless requested.
+GitHub repository rules, required checks, reviews and permissions decide remote operations. Porukka does not duplicate those controls. The operator decides which actions the agent is authorized to request. Report missing protection without changing settings unless requested.
 
 ## Review outcome
 
