@@ -20,9 +20,9 @@ The workspace packages are `porukka` and `porukka-core` (Rust import `porukka_co
 
 The legacy state root resolves to `writ` under the platform data directory, or to the existing `worktrees-hives` directory if `writ` is absent. The resolver uses that directory in place.
 
-- Set `PORUKKA_LEASE_PATH` to override `leases.db` under that root.
-- The legacy watched-state reader uses `watched.json` under that root. Override it with `PORUKKA_STATE_PATH` (older fallback `WH_STATE_PATH`).
-- Deprecated managed worktrees use `worktrees/{owner}/{repo}/{job_id}` under that root. Override the base with `PORUKKA_WORKTREE_BASE` (older fallback `WH_WORKTREE_BASE`). Register and supervise harness-owned checkouts at their existing paths.
+- For the lease database, use the first nonempty value of `PORUKKA_LEASE_PATH` or `WRIT_LEASE_PATH`. The default is `leases.db` under that root.
+- The legacy watched-state reader uses `watched.json` under that root. Overrides are consulted in this order: `PORUKKA_STATE_PATH`, `WRIT_STATE_PATH`, `WH_STATE_PATH`. Empty values are ignored.
+- Deprecated managed worktrees use `worktrees/{owner}/{repo}/{job_id}` under that root. Base overrides are consulted in this order: `PORUKKA_WORKTREE_BASE`, `WRIT_WORKTREE_BASE`, `WH_WORKTREE_BASE`. Empty values are ignored. Register and supervise harness-owned checkouts at their existing paths.
 - When opting in with `porukka install`, set `PORUKKA_BIN` to the executable path you want written into the hook settings. For a manual hook, use `porukka hook` if the executable is on the host’s `PATH`. Otherwise put its actual absolute path in the command, followed by `hook`. See the [manual hook example](hook-boundary.md#manual-end-to-end-burn-in-status-unverified).
 
 ## Recommended clone location
