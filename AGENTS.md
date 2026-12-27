@@ -6,7 +6,7 @@ This is the repository contribution contract. See @CLAUDE.md for host-specific g
 
 - Confirm the repository, assigned checkout and branch, base and upstream before editing or publishing. Inspect existing changes and peer ownership. Each independent writer owns one isolated checkout and branch. Read-only helpers may share a checkout.
 - Preserve live assignments and all work in progress. Merge, rebase, and cherry-pick compatible peer work into your assigned branch. Commit or stash your own changes before integration that would put them at risk, and use the normal continue, abort, or quit commands to recover.
-- Treat overlap as a signal to coordinate with the owner. Agree on a split, sequence, or handoff, pick one integration owner, and process stacked PRs from the bottom up. Use the existing lease store for coordination and recovery.
+- Treat overlap as a signal to coordinate with the owner. Agree on a split, sequence, or handoff, pick one integration owner, and process stacked PRs from the bottom up. Use the shared lease store when configured. Otherwise coordinate and handle recovery through the harness’s existing channels.
 - Scoped implementation authorizes ordinary local changes, tested commits, pushes, and reviewable PRs unless the operator withholds an action. Use authorized host tools. Registration, wrappers, and hooks are optional.
 
 ## Enforcement layers

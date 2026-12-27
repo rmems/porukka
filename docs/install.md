@@ -23,7 +23,7 @@ The legacy state root resolves to `writ` under the platform data directory, or t
 - Set `PORUKKA_LEASE_PATH` to override `leases.db` under that root.
 - The legacy watched-state reader uses `watched.json` under that root. Override it with `PORUKKA_STATE_PATH` (older fallback `WH_STATE_PATH`).
 - Deprecated managed worktrees use `worktrees/{owner}/{repo}/{job_id}` under that root. Override the base with `PORUKKA_WORKTREE_BASE` (older fallback `WH_WORKTREE_BASE`). Register and supervise harness-owned checkouts at their existing paths.
-- For the hook executable, use `porukka` on `PATH` or configure `PORUKKA_BIN`. See the [hook boundary](hook-boundary.md).
+- When opting in with `porukka install`, set `PORUKKA_BIN` to the executable path you want written into the hook settings. For a manual hook, use `porukka hook` if the executable is on the host’s `PATH`. Otherwise put its actual absolute path in the command, followed by `hook`. See the [manual hook example](hook-boundary.md#manual-end-to-end-burn-in-status-unverified).
 
 ## Recommended clone location
 
