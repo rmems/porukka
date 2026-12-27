@@ -81,30 +81,18 @@ jobs:
       # --locked: a release must build from the committed Cargo.lock, never from
       # a lockfile silently updated on the runner.
       - name: Build
-        run: cargo build --release --locked
+        run: cargo build --release --locked --bin porukka
 
-      # The binary name is read from cargo metadata rather than hardcoded, so
-      # this workflow survives the `wh` -> `writ` crate rename (#145) without an
-      # edit. Archives are uniformly .tar.gz, including Windows: tar ships with
+      # Package only the primary executable. The legacy alias is for source installs.
+      # Archives are uniformly .tar.gz, including Windows: tar ships with
       # Windows 10 and later, and one format keeps the checksum step trivial.
-      #
-      # `jq` needs no install step. It is preinstalled on all three GitHub
-      # runner images, Windows included, and this step is `shell: bash` so the
-      # same script runs everywhere. Verified rather than assumed: dispatching
-      # this workflow on the branch built x86_64-pc-windows-msvc successfully
-      # and produced a 679,896-byte artifact.
       - name: Package
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
-          bin=$(cargo metadata --no-deps --format-version 1 \
-            | jq -r '[.packages[].targets[] | select(.kind[] == "bin") | .name] | first')
-          if [ -z "$bin" ] || [ "$bin" = "null" ]; then
-            echo "::error::no binary target found in cargo metadata"
-            exit 1
-          fi
+          bin=porukka
           echo "Binary: $bin"
 
           ext=""

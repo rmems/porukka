@@ -1,5 +1,5 @@
 # =============================================================================
-# writ — Rust workspace + agentic / IDE tooling
+# porukka — Rust workspace + agentic / IDE tooling
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -249,12 +249,16 @@ kilo-code/
 .kiro-cache/
 
 # -----------------------------------------------------------------------------
-# Local agent runtime (writ project state)
+# Local agent runtime (porukka project state)
 # -----------------------------------------------------------------------------
 .writ-state/
 .writ/
 **/writ-state/
 .local/share/writ/
+.porukka-state/
+.porukka/
+**/porukka-state/
+.local/share/porukka/
 # Legacy names from the pre-rename `wh` / worktrees-hives runtime so existing
 # local dirs stay untracked after upgrade.
 .worktrees-hives/

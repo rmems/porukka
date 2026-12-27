@@ -4,7 +4,7 @@ Companion-skill PR monitoring classifies each status check so workers **fix
 what is fixable**, **rerun flaky GitHub Actions when appropriate**, and **never
 spam empty commits** to kick third-party review bots.
 
-This is policy for agents and `writ ci classify`. It is not a merge path, not
+This is policy for agents and `porukka ci classify`. It is not a merge path, not
 auto-merge, and not a babysit orchestration loop. Interactive monitoring still
 belongs to the installed companion `babysit-pr` skill; residual codes feed
 watchlist notes and the final handoff report.
@@ -75,15 +75,15 @@ An empty check list is **unknown**, not success.
 
 Class A/B/C is **who owns the check**, not whether GitHub requires it. Requiredness
 is parsed only from `isRequired` / `is_required` / `required`. A provider name
-(Codacy, CodeRabbit, CodeScene, …) never decides a writ merge gate.
+(Codacy, CodeRabbit, CodeScene, …) never decides a porukka merge gate.
 
 | Observation | When | Cycle behavior |
 | --- | --- | --- |
 | `required_failure` | `isRequired: true` and a blocking failure | Actual required-check failure. Fix source or official rerun. |
-| `advisory_finding` | `isRequired: false` and a blocking failure | Report the finding. Do not treat it as a writ merge gate. |
+| `advisory_finding` | `isRequired: false` and a blocking failure | Report the finding. Do not treat it as a porukka merge gate. |
 | `pending` | Still running | Continue other work. Do not rerun-spam. |
 | `external_access` | `ACTION_REQUIRED` (dashboard / login / configuration) | Residual human/config gate. Do not empty-push. Unrelated workers continue. |
-| `unknown_requiredness` | Blocking outcome with **no** requiredness field | Report it. **Not** a writ merge gate and **not** a pass. |
+| `unknown_requiredness` | Blocking outcome with **no** requiredness field | Report it. **Not** a porukka merge gate and **not** a pass. |
 | `success` | Terminal pass (`SUCCESS` / `NEUTRAL`) | Ignore. |
 | `skipping` | `skipping` / `SKIPPED` | Ignore as a cycle blocker. **Not** a performed pass. |
 
@@ -113,10 +113,10 @@ Then apply bucket/conclusion policy. Class B/C name matches override an Actions 
 ## Official rerun vs empty commits
 
 1. Diagnose Class A `fail` from logs: `gh run view <id> --log-failed` (or
-   `writ gh-safe run view <id> --log-failed`).
+   `porukka gh-safe run view <id> --log-failed`).
 2. If the job is a **flake** (`timed_out` / `startup_failure` / `cancel`) and a
-   run id exists: `gh run rerun <id>` **once** (or `writ gh-safe run rerun <id>`).
-   `writ gh-safe` allowlists `run view|list|watch|rerun|download` and **rejects**
+   run id exists: `gh run rerun <id>` **once** (or `porukka gh-safe run rerun <id>`).
+   `porukka gh-safe` allowlists `run view|list|watch|rerun|download` and **rejects**
    `run delete` / `run cancel`. `run download --dir` / `-D` must be a relative
    path under the worktree (default `.`). `--name` and `--pattern` select
    artifacts; they are not output paths.
@@ -147,7 +147,7 @@ is a job-level rollup, not A/B/C. Watchlist consumers should keep
 `required_failure_codes` distinct from `advisory_finding_codes`,
 `pending_codes`, `external_access_codes`, and `unknown_requiredness_codes`.
 
-`writ --json ci classify` also emits `data.collaboration`: a compact copy of
+`porukka --json ci classify` also emits `data.collaboration`: a compact copy of
 that rollup (`ci_class`, observation counts, `residual_codes`).
 `blocks_unrelated_workers` is always `false` so an external/advisory/unknown
 gate does not freeze other jobs. `continue_other_work` is `true` unless a
@@ -161,7 +161,7 @@ forbidden (`forbid_empty_retrigger_commit: true`).
 
 ```bash
 gh pr checks <n> --json name,state,bucket,workflow,link \
-  | writ --json ci classify
+  | porukka --json ci classify
 ```
 
 Envelope command is `ci.classify`. Invalid JSON, a missing or unreadable file,

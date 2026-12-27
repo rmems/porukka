@@ -14,7 +14,7 @@ body:
     attributes:
       label: Summary
       description: One or two sentences. This is what workers treat as the title-level intent.
-      placeholder: "`writ worktree create` accepts an ambiguous start-point ref and checks out the tag."
+      placeholder: "`porukka worktree create` accepts an ambiguous start-point ref and checks out the tag."
     validations:
       required: true
 

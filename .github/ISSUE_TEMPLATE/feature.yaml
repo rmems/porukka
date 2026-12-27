@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use this template for a new `writ` capability. Keep the write-up short
+        Use this template for a new `porukka` capability. Keep the write-up short
         enough that a worker can act without a second round trip. Use only the
         canonical labels in CONTRIBUTING.md. Protect existing work and follow the repository contribution contract.
 

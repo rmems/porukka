@@ -4,7 +4,7 @@ Use the existing request, Linear task, GitHub issue, or pull request. A tracker 
 
 1. Read that record and the actual source. Check peer ownership and existing PRs before implementing.
 2. Reuse a suitable assigned checkout and branch, or let the harness create isolation for an independent writer. Read-only helpers use the current checkout. Inspect branch identity, upstream and WIP; preserve useful history. No exact-base reset, managed directory or tracker bootstrap is required.
-3. Register the checkout if using writ's shared lease store. Missing optional helpers do not block the host's authorized native workflow.
+3. Register the checkout if using porukka's shared lease store. Missing optional helpers do not block the host's authorized native workflow.
 4. Add a failing regression for a bug or characterization before changing unclear behavior. Implement the bounded change, run focused checks, and integrate compatible peer work locally. Preserve uncommitted changes and never bare-force-push.
 5. Audit the staged files and commit attribution. Publish a checkpoint when authorized, with honest validation and remaining work. A failed or unrun check is a residual, not a reason to discard useful work or misstate readiness.
 6. Before a ready-for-review handoff, obtain risk-appropriate independent review and run the native gates on the submitted tree:

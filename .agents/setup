@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Amp orb setup for writ.
+# Amp orb setup for porukka.
 #
 # Amp runs this from the repository root when it builds a project orb snapshot
 # (Debian 12, CPU only: orbs have no GPU). It must finish within 20 minutes and
@@ -79,7 +79,7 @@ step "expose Rust tools to later shells"
 tool_dirs=("$HOME/.cargo/bin")
 # shellcheck disable=SC2016 # $PATH must expand when the profile is sourced, not now.
 printf 'export PATH="%s:$PATH"\n' "$(IFS=:; echo "${tool_dirs[*]}")" |
-  $SUDO tee /etc/profile.d/amp-orb-writ.sh >/dev/null
+  $SUDO tee /etc/profile.d/amp-orb-porukka.sh >/dev/null
 for dir in "${tool_dirs[@]}"; do
   [ -d "$dir" ] || continue
   for tool in "$dir"/*; do
@@ -93,4 +93,4 @@ for dir in "${tool_dirs[@]}"; do
   done
 done
 
-step "Amp orb setup for writ finished in $((SECONDS - started))s"
+step "Amp orb setup for porukka finished in $((SECONDS - started))s"
