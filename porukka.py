@@ -25,6 +25,15 @@ class InvalidBallots(ValueError):
         super().__init__(f"Invalid ballots {self.rejected}, missing ballots {self.missing}")
 
 
+class IncompletePair(ValueError):
+    """Expose both rounds to the evaluator when at least one cannot be tallied."""
+
+    def __init__(self, completed, failed):
+        self.completed = completed
+        self.failed = failed
+        super().__init__(f"Incomplete elections in {', '.join(failed)}")
+
+
 def _validate_trial(condition, policy):
     if not isinstance(condition, str) or condition not in CONDITIONS:
         raise ValueError("Expected a known condition")
@@ -95,20 +104,25 @@ def _ballot_view(campaign, condition, agent):
             "plans": deepcopy(plans), "majority": MAJORITY, "appeals": visible}
 
 
-def _vote(campaign, condition, decide):
+def _partition_ballots(responses):
     ballots = {}
     rejected = []
     missing = []
-    for agent in AGENTS:
-        # No voter sees earlier votes, even on one GPU.
-        vote = decide(_ballot_view(campaign, condition, agent))
+    for agent, vote in responses.items():
         if vote is None:
             missing.append(agent)
         elif not isinstance(vote, str) or vote not in AGENTS:
             rejected.append(agent)
         else:
             ballots[agent] = vote
-    if rejected or missing:
+    return ballots, rejected, missing
+
+
+def _vote(campaign, condition, decide):
+    # Each voter receives a private view even when calls run sequentially.
+    responses = {a: decide(_ballot_view(campaign, condition, a)) for a in AGENTS}
+    ballots, rejected, missing = _partition_ballots(responses)
+    if len(ballots) != len(AGENTS):
         raise InvalidBallots(ballots, rejected, missing)
     return ballots
 
@@ -140,7 +154,15 @@ def play_pair(seed: int, decide: Callable[[dict], object], *, policy: str) -> tu
     """Generate each platform once and reuse it for both sets of ballots."""
     _validate_trial("sealed", policy)
     ballot = prepare_campaign(seed, decide)
-    return ballot("sealed", decide, policy=policy), ballot("public", decide, policy=policy)
+    completed, failed = {}, {}
+    for condition in CONDITIONS:
+        try:
+            completed[condition] = ballot(condition, decide, policy=policy)
+        except InvalidBallots as error:
+            failed[condition] = error
+    if failed:
+        raise IncompletePair(completed, failed)
+    return completed["sealed"], completed["public"]
 
 
 def fixture(view):

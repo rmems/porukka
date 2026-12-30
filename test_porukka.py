@@ -4,7 +4,10 @@ import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 
-from porukka import AGENTS, CONDITIONS, InvalidBallots, fixture, main, play, play_pair, prepare_campaign
+from porukka import (
+    AGENTS, CONDITIONS, IncompletePair, InvalidBallots, fixture, main, play, play_pair,
+    prepare_campaign,
+)
 
 
 class ElectionTest(unittest.TestCase):
@@ -140,6 +143,23 @@ class ElectionTest(unittest.TestCase):
         self.assertEqual(incomplete.exception.missing, ("D",))
         self.assertEqual(incomplete.exception.rejected, ("B",))
         self.assertEqual(incomplete.exception.valid, {"A": "C", "C": "C"})
+
+    def test_incomplete_pair_retains_both_rounds(self):
+        for failed, completed in (("public", "sealed"), ("sealed", "public")):
+            def decide(view, bad_arm=failed):
+                if view["phase"] == "propose":
+                    return fixture(view)
+                arm = "public" if len(view["appeals"]) == 4 else "sealed"
+                if arm == bad_arm and view["agent"] == "B":
+                    return None
+                return "A"
+
+            with self.assertRaises(IncompletePair) as result:
+                play_pair(1, decide, policy="test")
+            error = result.exception
+            self.assertEqual(error.completed[completed][-1]["data"]["winner"], "A")
+            self.assertEqual(error.failed[failed].missing, ("B",))
+            self.assertEqual(error.failed[failed].valid, {"A": "A", "C": "A", "D": "A"})
 
     def test_reject_invalid_trial_before_contacting_policy(self):
         for bad_seed, condition, policy in [(7, "unknown", "test"), (True, "public", "test"),

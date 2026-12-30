@@ -43,7 +43,7 @@ An invalid proposal raises `ValueError` before voting. A missing ballot (`None`)
 
 For vote switches, compare each resident with a valid ballot in both conditions. Report the matched count out of all attempted voter pairs. For winners and spending, compare only towns with two complete rounds. A missing result cannot count as a deadlock.
 
-`play_pair` collects the proposals once and always runs sealed then public with the same callback. Use it with a stateless policy. The world seed fixes interests only. Running `play` twice could generate different proposals.
+`play_pair` collects the proposals once and always runs sealed then public with the same callback. Use it with a stateless policy. If a ballot is missing or malformed, both rounds still run. Catch `IncompletePair` to access the `completed` traces and `failed` exceptions by condition. The world seed fixes interests only. Running `play` twice could generate different proposals.
 
 For a model study, use `prepare_campaign` to run the ballots in either order, including a repeated condition. Here the fixture stands in for a fresh policy at each call.
 
