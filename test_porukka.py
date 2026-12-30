@@ -4,7 +4,7 @@ import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 
-from porukka import AGENTS, CONDITIONS, fixture, main, play, play_pair, prepare_campaign
+from porukka import AGENTS, CONDITIONS, InvalidBallots, fixture, main, play, play_pair, prepare_campaign
 
 
 class ElectionTest(unittest.TestCase):
@@ -36,7 +36,7 @@ class ElectionTest(unittest.TestCase):
                 return {"transit": 5, "appeal": appeals[view["agent"]]}
             return fixture(view)
 
-        for seed in range(20):
+        for seed in range(6):
             views.clear()
             sealed, public = [play(seed, c, capture, policy="test") for c in CONDITIONS]
             self.assertEqual(sealed[0]["data"], public[0]["data"])
@@ -49,7 +49,7 @@ class ElectionTest(unittest.TestCase):
                 self.assertEqual(right.pop("appeals"), appeals)
                 self.assertEqual(left, right)
                 self.assertEqual(set(left), {"agent", "phase", "interest", "plans", "majority"})
-        self.assertGreater(len(assignments), 1)
+        self.assertEqual(len(assignments), 6)
 
     def test_paired_runs_generate_platforms_once(self):
         proposals = []
@@ -100,10 +100,10 @@ class ElectionTest(unittest.TestCase):
             for votes in itertools.product(AGENTS, repeat=4):
                 ballots = dict(zip(AGENTS, votes))
 
-                def choose(view):
+                def choose(view, choices=ballots):
                     if view["phase"] == "propose":
                         return fixture(view)
-                    return ballots[view["agent"]]
+                    return choices[view["agent"]]
 
                 _, actions, result = play(9, condition, choose, policy="test")
                 self.assertEqual(actions["data"]["ballots"], ballots)
@@ -114,20 +114,32 @@ class ElectionTest(unittest.TestCase):
                 self.assertEqual(result["data"]["allocation"], plans.get(winner))
                 self.assertEqual(result["data"]["votes"], {a: votes.count(a) for a in AGENTS})
 
-    def test_reject_invalid_platform_or_vote(self):
+    def test_reject_invalid_platform(self):
         for invalid in [None, {}, {"transit": 5, "appeal": "x", "parks": 4},
                         *({"transit": n, "appeal": "x"} for n in (-1, 11, 1.5, True)),
-                        *({"transit": 5, "appeal": s} for s in ("  ", "x"*241, None))]:
+                        *({"transit": 5, "appeal": s} for s in ("  ", "x" * 241, None))]:
             with self.assertRaises(ValueError):
-                play(7, "sealed", lambda _: invalid, policy="test")
+                prepare_campaign(7, lambda _, value=invalid: value)
+
+    def test_reject_invalid_vote(self):
+        ballot = prepare_campaign(7, fixture)
         for invalid in (None, "E", ["A"], False):
             with self.assertRaises(ValueError):
-                play(7, "public", lambda v: fixture(v) if v["phase"] == "propose" else invalid,
-                     policy="test")
+                ballot("public", lambda _, value=invalid: value, policy="test")
+
+    def test_invalid_round_keeps_other_ballots_without_tallying(self):
+        ballot = prepare_campaign(2, fixture)
+        votes = {"A": "C", "B": "?", "C": "C", "D": "C"}
+        with self.assertRaises(InvalidBallots) as context:
+            ballot("sealed", lambda view: votes[view["agent"]], policy="test")
+        self.assertEqual(context.exception.rejected, ("B",))
+        self.assertEqual(context.exception.valid, {"A": "C", "C": "C", "D": "C"})
+
+    def test_reject_invalid_trial_before_contacting_policy(self):
         for bad_seed, condition, policy in [(7, "unknown", "test"), (True, "public", "test"),
                                             (7, "public", " "), (7, "public", None)]:
             with self.assertRaises(ValueError):
-                play(bad_seed, condition, fixture, policy=policy)
+                play(bad_seed, condition, self.fail, policy=policy)
 
 
 if __name__ == "__main__":

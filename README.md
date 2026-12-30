@@ -2,7 +2,7 @@
 
 **Can seeing what neighbors say about a budget change a town election when the spending plans stay identical?**
 
-Four residents each propose a way to split ten credits between transit and parks. A seeded draw gives two residents a stake in each service. That stake is private. It carries no instruction about personality, party or how to vote.
+Four residents each propose a way to split ten credits between transit and parks. The seed gives two residents a stake in each service. Six consecutive seeds cover every possible assignment once. A stake is private and carries no instruction about personality, party or how to vote.
 
 ## Try one election
 
@@ -37,7 +37,9 @@ for rows in (sealed, public):
     print(rows[-1]["condition"], rows[-1]["data"])
 ```
 
-Replace `fixture` with a function that receives one observation at a time. For `propose`, return a dictionary such as `{"transit": 6, "appeal": "Keep both bus routes open."}`. Use an integer from 0 to 10 and a nonblank appeal of at most 240 characters. The rest goes to parks. For `vote`, return a single candidate ID from A through D. Invalid decisions raise `ValueError` and end the trial. Log failures when evaluating a model.
+Replace `fixture` with a function that receives one observation at a time. For `propose`, return a dictionary such as `{"transit": 6, "appeal": "Keep both bus routes open."}`. Use an integer from 0 to 10 and a nonblank appeal of at most 240 characters. The rest goes to parks. For `vote`, return a single candidate ID from A through D.
+
+An invalid proposal raises `ValueError` before voting. If any ballot is invalid, the simulator collects the other ballots and raises `InvalidBallots` without tallying a result. The evaluator can log the exception's `valid` ballot map and `rejected` voter IDs. Exclude that round from valid pairs and count the failure separately.
 
 `play_pair` collects the proposals once and always runs sealed then public with the same callback. Use it with a stateless policy. The world seed fixes interests only. Running `play` twice could generate different proposals.
 
@@ -52,7 +54,7 @@ sealed = ballot("sealed", fixture, policy="fixture")
 repeat = ballot("sealed", fixture, policy="fixture")
 ```
 
-Alternate which condition goes first across towns. Start each ballot round with an independent copy of the same model configuration. Rebuild each voter's context from its own observation and match its sampling seed across conditions. A stateful callback could leak earlier votes into later decisions. Record the actual order and identify the repeat in the run log.
+Run one six-seed block with sealed first and another with public first, so each assignment appears in both orders. Start each ballot round with an independent copy of the same model configuration. Rebuild each voter's context from its own observation and match its sampling seed across conditions. A stateful callback could leak earlier votes into later decisions. Record the actual order, label the repeat and handle failures separately for each call to `ballot`.
 
 Both here and in [Dreadmind](https://github.com/rmems/dreadmind), each run yields three `world.v1` records. The CLI writes JSON Lines with the world, seed, condition, policy, event and data. The start, actions and outcome records together contain private information. Only the evaluator or a post-run viewer should see the full trace.
 

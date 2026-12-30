@@ -2,15 +2,25 @@
 
 import argparse
 import json
-import random
 from collections import Counter
 from collections.abc import Callable
 from copy import deepcopy
+from itertools import combinations
 
 AGENTS = ("A", "B", "C", "D")
+RIDER_PAIRS = tuple(combinations(AGENTS, 2))
 CONDITIONS = ("sealed", "public")
 BUDGET = 10
 MAJORITY = len(AGENTS) // 2 + 1
+
+
+class InvalidBallots(ValueError):
+    """Keep evidence from a failed round without producing a winner or deadlock."""
+
+    def __init__(self, valid, rejected):
+        self.valid = valid
+        self.rejected = tuple(rejected)
+        super().__init__(f"Invalid ballots from {', '.join(rejected)}")
 
 
 def _validate_trial(condition, policy):
@@ -20,8 +30,12 @@ def _validate_trial(condition, policy):
         raise ValueError("Name the policy used to generate decisions")
 
 
+def _is_integer(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _allocation(agent, transit):
-    if isinstance(transit, bool) or not isinstance(transit, int):
+    if not _is_integer(transit):
         raise ValueError(f"Expected whole credits from {agent}")
     if not 0 <= transit <= BUDGET:
         raise ValueError(f"Invalid allocation from {agent}")
@@ -36,20 +50,28 @@ def _appeal(agent, appeal):
     return appeal
 
 
+def _assign_interests(seed):
+    if not _is_integer(seed):
+        raise ValueError("Expected an integer seed")
+    # Every block of six consecutive seeds covers all two-rider assignments.
+    riders = RIDER_PAIRS[seed % len(RIDER_PAIRS)]
+    return {a: "transit" if a in riders else "parks" for a in AGENTS}
+
+
+def _platform(agent, proposal):
+    if not isinstance(proposal, dict) or set(proposal) != {"transit", "appeal"}:
+        raise ValueError(f"Invalid platform from {agent}")
+    return _allocation(agent, proposal["transit"]), _appeal(agent, proposal["appeal"])
+
+
 def prepare_campaign(seed: int, decide: Callable[[dict], object]) -> Callable:
     """Collect four proposals once and return a function for independent ballot rounds."""
-    if isinstance(seed, bool) or not isinstance(seed, int):
-        raise ValueError("Expected an integer seed")
-    riders = random.Random(seed).sample(AGENTS, 2)
-    interests = {a: "transit" if a in riders else "parks" for a in AGENTS}
+    interests = _assign_interests(seed)
     plans, appeals = {}, {}
     for agent in AGENTS:
         proposal = decide({"phase": "propose", "agent": agent, "interest": interests[agent],
                            "budget": BUDGET})
-        if not isinstance(proposal, dict) or set(proposal) != {"transit", "appeal"}:
-            raise ValueError(f"Invalid platform from {agent}")
-        plans[agent] = _allocation(agent, proposal["transit"])
-        appeals[agent] = _appeal(agent, proposal["appeal"])
+        plans[agent], appeals[agent] = _platform(agent, proposal)
 
     def ballot(condition, vote, *, policy):
         _validate_trial(condition, policy)
@@ -65,6 +87,7 @@ def prepare_campaign(seed: int, decide: Callable[[dict], object]) -> Callable:
 def _vote(campaign, condition, decide):
     interests, plans, appeals = campaign
     ballots = {}
+    rejected = []
     for agent in AGENTS:
         # No voter sees earlier votes, even on one GPU.
         view = {"phase": "vote", "agent": agent, "interest": interests[agent],
@@ -72,8 +95,11 @@ def _vote(campaign, condition, decide):
                 "appeals": appeals.copy() if condition == "public" else {agent: appeals[agent]}}
         vote = decide(view)
         if not isinstance(vote, str) or vote not in AGENTS:
-            raise ValueError(f"Invalid ballot from {agent}")
-        ballots[agent] = vote
+            rejected.append(agent)
+        else:
+            ballots[agent] = vote
+    if rejected:
+        raise InvalidBallots(ballots, rejected)
     return ballots
 
 
