@@ -39,7 +39,9 @@ for rows in (sealed, public):
 
 Replace `fixture` with a function that receives one observation at a time. For `propose`, return a dictionary such as `{"transit": 6, "appeal": "Keep both bus routes open."}`. Use an integer from 0 to 10 and a nonblank appeal of at most 240 characters. The rest goes to parks. For `vote`, return a single candidate ID from A through D.
 
-An invalid proposal raises `ValueError` before voting. If any ballot is invalid, the simulator collects the other ballots and raises `InvalidBallots` without tallying a result. The evaluator can log the exception's `valid` ballot map and `rejected` voter IDs. Exclude that round from valid pairs and count the failure separately.
+An invalid proposal raises `ValueError` before voting. A missing ballot (`None`) or a malformed choice causes the simulator to collect the other ballots and raise `InvalidBallots` without tallying a result. The evaluator can log the exception's `valid` ballot map and the separate `missing` and `rejected` voter IDs.
+
+For vote switches, compare each resident with a valid ballot in both conditions. Report the matched count out of all attempted voter pairs. For winners and spending, compare only towns with two complete rounds. A missing result cannot count as a deadlock.
 
 `play_pair` collects the proposals once and always runs sealed then public with the same callback. Use it with a stateless policy. The world seed fixes interests only. Running `play` twice could generate different proposals.
 

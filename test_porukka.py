@@ -96,16 +96,15 @@ class ElectionTest(unittest.TestCase):
         self.assertEqual(len(result[1]["data"]["appeals"]), 4)
 
     def test_all_ballots_and_budget_conservation(self):
+        ballot = prepare_campaign(9, fixture)
         for condition in CONDITIONS:
             for votes in itertools.product(AGENTS, repeat=4):
                 ballots = dict(zip(AGENTS, votes))
 
-                def choose(view, choices=ballots):
-                    if view["phase"] == "propose":
-                        return fixture(view)
-                    return choices[view["agent"]]
+                def choose(view, choices=votes):
+                    return choices[AGENTS.index(view["agent"])]
 
-                _, actions, result = play(9, condition, choose, policy="test")
+                _, actions, result = ballot(condition, choose, policy="test")
                 self.assertEqual(actions["data"]["ballots"], ballots)
                 plans = actions["data"]["plans"]
                 self.assertTrue(all(sum(p.values()) == 10 for p in plans.values()))
@@ -134,6 +133,13 @@ class ElectionTest(unittest.TestCase):
             ballot("sealed", lambda view: votes[view["agent"]], policy="test")
         self.assertEqual(context.exception.rejected, ("B",))
         self.assertEqual(context.exception.valid, {"A": "C", "C": "C", "D": "C"})
+        self.assertEqual(context.exception.missing, ())
+        votes["D"] = None
+        with self.assertRaises(InvalidBallots) as incomplete:
+            ballot("public", lambda view: votes[view["agent"]], policy="test")
+        self.assertEqual(incomplete.exception.missing, ("D",))
+        self.assertEqual(incomplete.exception.rejected, ("B",))
+        self.assertEqual(incomplete.exception.valid, {"A": "C", "C": "C"})
 
     def test_reject_invalid_trial_before_contacting_policy(self):
         for bad_seed, condition, policy in [(7, "unknown", "test"), (True, "public", "test"),

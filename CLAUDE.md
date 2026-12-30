@@ -4,7 +4,7 @@ Read [AGENTS.md](AGENTS.md) for contribution guidance and [README.md](README.md)
 
 ## Boundaries
 
-- Never show a voter the evaluator trace, another ballot or a private stake.
+- During voting, pass only the observation for that voter. Reserve full traces for the evaluator after settlement.
 - Do not commit secrets, raw model traces, weights or local state.
 - Do not report fixture outcomes as model behavior or discard failed trials.
 - Do not launch paid jobs, merge a branch or publish results without authorization.

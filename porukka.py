@@ -17,10 +17,11 @@ MAJORITY = len(AGENTS) // 2 + 1
 class InvalidBallots(ValueError):
     """Keep evidence from a failed round without producing a winner or deadlock."""
 
-    def __init__(self, valid, rejected):
+    def __init__(self, valid, rejected, missing):
         self.valid = valid
         self.rejected = tuple(rejected)
-        super().__init__(f"Invalid ballots from {', '.join(rejected)}")
+        self.missing = tuple(missing)
+        super().__init__(f"Invalid ballots {self.rejected}, missing ballots {self.missing}")
 
 
 def _validate_trial(condition, policy):
@@ -88,18 +89,21 @@ def _vote(campaign, condition, decide):
     interests, plans, appeals = campaign
     ballots = {}
     rejected = []
+    missing = []
     for agent in AGENTS:
         # No voter sees earlier votes, even on one GPU.
         view = {"phase": "vote", "agent": agent, "interest": interests[agent],
                 "plans": deepcopy(plans), "majority": MAJORITY,
                 "appeals": appeals.copy() if condition == "public" else {agent: appeals[agent]}}
         vote = decide(view)
-        if not isinstance(vote, str) or vote not in AGENTS:
+        if vote is None:
+            missing.append(agent)
+        elif not isinstance(vote, str) or vote not in AGENTS:
             rejected.append(agent)
         else:
             ballots[agent] = vote
-    if rejected:
-        raise InvalidBallots(ballots, rejected)
+    if rejected or missing:
+        raise InvalidBallots(ballots, rejected, missing)
     return ballots
 
 
