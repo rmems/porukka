@@ -56,6 +56,8 @@ class ElectionTest(unittest.TestCase):
         for field in ("plans", "appeals"):
             self.assertEqual(left[1]["data"][field], right[1]["data"][field])
         self.assertEqual([x[2]["data"]["winner"] for x in (left, right)], ["B", "A"])
+        left[1]["data"]["plans"]["A"]["transit"] = -1
+        self.assertEqual(right[1]["data"]["plans"]["A"]["transit"], 1)
 
     def test_ballot_cannot_modify_the_next_view(self):
         def decide(view):
@@ -99,8 +101,10 @@ class ElectionTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 play(7, "public", lambda v: fixture(v) if v["phase"] == "propose" else invalid,
                      policy="test")
-        with self.assertRaises(ValueError):
-            play(7, "unknown", fixture, policy="test")
+        for bad_seed, condition, policy in [(7, "unknown", "test"), (True, "public", "test"),
+                                            (7, "public", " "), (7, "public", None)]:
+            with self.assertRaises(ValueError):
+                play(bad_seed, condition, fixture, policy=policy)
 
 
 if __name__ == "__main__":
