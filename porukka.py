@@ -6,6 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from copy import deepcopy
 from itertools import combinations
+from operator import index
 
 AGENTS = ("A", "B", "C", "D")
 RIDER_PAIRS = tuple(combinations(AGENTS, 2))
@@ -38,6 +39,8 @@ def _is_integer(value):
 def _allocation(agent, transit):
     if not _is_integer(transit):
         raise ValueError(f"Expected whole credits from {agent}")
+    # Only built-in arithmetic should determine the split, even for int subclasses.
+    transit = index(transit)
     if not 0 <= transit <= BUDGET:
         raise ValueError(f"Invalid allocation from {agent}")
     return {"transit": transit, "parks": BUDGET - transit}
@@ -85,17 +88,20 @@ def prepare_campaign(seed: int, decide: Callable[[dict], object]) -> Callable:
     return ballot
 
 
-def _vote(campaign, condition, decide):
+def _ballot_view(campaign, condition, agent):
     interests, plans, appeals = campaign
+    visible = appeals.copy() if condition == "public" else {agent: appeals[agent]}
+    return {"phase": "vote", "agent": agent, "interest": interests[agent],
+            "plans": deepcopy(plans), "majority": MAJORITY, "appeals": visible}
+
+
+def _vote(campaign, condition, decide):
     ballots = {}
     rejected = []
     missing = []
     for agent in AGENTS:
         # No voter sees earlier votes, even on one GPU.
-        view = {"phase": "vote", "agent": agent, "interest": interests[agent],
-                "plans": deepcopy(plans), "majority": MAJORITY,
-                "appeals": appeals.copy() if condition == "public" else {agent: appeals[agent]}}
-        vote = decide(view)
+        vote = decide(_ballot_view(campaign, condition, agent))
         if vote is None:
             missing.append(agent)
         elif not isinstance(vote, str) or vote not in AGENTS:
