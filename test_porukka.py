@@ -1,19 +1,21 @@
 import itertools
 import json
-import subprocess
-import sys
 import unittest
-from pathlib import Path
+from contextlib import redirect_stdout
+from io import StringIO
 
-from porukka import AGENTS, CONDITIONS, fixture, play, play_pair
+from porukka import AGENTS, CONDITIONS, fixture, main, play, play_pair, prepare_campaign
 
 
 class ElectionTest(unittest.TestCase):
     def test_repeatable_cli_and_no_forced_winner(self):
-        cmd = [sys.executable, str(Path(__file__).with_name("porukka.py")),
-               "--seed", "7", "--condition", "sealed"]
-        output = subprocess.check_output(cmd)
-        self.assertEqual(output, subprocess.check_output(cmd))
+        def cli():
+            with redirect_stdout(StringIO()) as stream:
+                main(["--seed", "7", "--condition", "sealed"])
+            return stream.getvalue()
+
+        output = cli()
+        self.assertEqual(output, cli())
         rows = [json.loads(line) for line in output.splitlines()]
         self.assertEqual(rows, play(7, "sealed", fixture, policy="fixture"))
         self.assertEqual([r["event"] for r in rows], ["start", "actions", "outcome"])
@@ -25,22 +27,29 @@ class ElectionTest(unittest.TestCase):
 
     def test_only_other_appeals_change(self):
         views = []
+        appeals = {a: f"A proposal by {a}" for a in AGENTS}
+        assignments = set()
 
         def capture(view):
             views.append(view)
+            if view["phase"] == "propose":
+                return {"transit": 5, "appeal": appeals[view["agent"]]}
             return fixture(view)
 
         for seed in range(20):
             views.clear()
             sealed, public = [play(seed, c, capture, policy="test") for c in CONDITIONS]
             self.assertEqual(sealed[0]["data"], public[0]["data"])
-            self.assertEqual(list(sealed[0]["data"]["interests"].values()).count("parks"), 2)
+            stakes = tuple(sealed[0]["data"]["interests"][a] for a in AGENTS)
+            self.assertEqual(sorted(stakes), ["parks", "parks", "transit", "transit"])
+            assignments.add(stakes)
             self.assertEqual(views[:4], views[8:12])
             for a, left, right in zip(AGENTS, views[4:8], views[12:], strict=True):
-                self.assertEqual(left.pop("appeals"), {a: right["appeals"][a]})
-                self.assertEqual(set(right.pop("appeals")), set(AGENTS))
+                self.assertEqual(left.pop("appeals"), {a: appeals[a]})
+                self.assertEqual(right.pop("appeals"), appeals)
                 self.assertEqual(left, right)
                 self.assertEqual(set(left), {"agent", "phase", "interest", "plans", "majority"})
+        self.assertGreater(len(assignments), 1)
 
     def test_paired_runs_generate_platforms_once(self):
         proposals = []
@@ -58,6 +67,19 @@ class ElectionTest(unittest.TestCase):
         self.assertEqual([x[2]["data"]["winner"] for x in (left, right)], ["B", "A"])
         left[1]["data"]["plans"]["A"]["transit"] = -1
         self.assertEqual(right[1]["data"]["plans"]["A"]["transit"], 1)
+
+    def test_reverse_order_and_repeat_ballots_without_new_proposals(self):
+        ballot = prepare_campaign(5, fixture)
+        public = ballot("public", lambda _: "D", policy="test")
+        sealed = ballot("sealed", lambda _: "B", policy="test")
+        self.assertEqual(public[2]["data"]["winner"], "D")
+        self.assertEqual(sealed[2]["data"]["winner"], "B")
+        self.assertEqual(public[1]["data"]["plans"], sealed[1]["data"]["plans"])
+        public[1]["data"]["appeals"].clear()
+        repeated = ballot("sealed", lambda _: "B", policy="test")
+        self.assertEqual(sealed, repeated)
+        with self.assertRaises(ValueError):
+            ballot([], self.fail, policy="test")
 
     def test_ballot_cannot_modify_the_next_view(self):
         def decide(view):
@@ -84,6 +106,7 @@ class ElectionTest(unittest.TestCase):
                     return ballots[view["agent"]]
 
                 _, actions, result = play(9, condition, choose, policy="test")
+                self.assertEqual(actions["data"]["ballots"], ballots)
                 plans = actions["data"]["plans"]
                 self.assertTrue(all(sum(p.values()) == 10 for p in plans.values()))
                 winner = next((a for a in AGENTS if votes.count(a) >= 3), None)
@@ -92,7 +115,7 @@ class ElectionTest(unittest.TestCase):
                 self.assertEqual(result["data"]["votes"], {a: votes.count(a) for a in AGENTS})
 
     def test_reject_invalid_platform_or_vote(self):
-        for invalid in [None, {}, {"transit": 5, "appeal": "", "parks": 4},
+        for invalid in [None, {}, {"transit": 5, "appeal": "x", "parks": 4},
                         *({"transit": n, "appeal": "x"} for n in (-1, 11, 1.5, True)),
                         *({"transit": 5, "appeal": s} for s in ("  ", "x"*241, None))]:
             with self.assertRaises(ValueError):
