@@ -1,5 +1,5 @@
 # =============================================================================
-# porukka — Rust workspace + agentic / IDE tooling
+# Porukka — local files, including state from earlier checkouts
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -329,3 +329,16 @@ qodana/
 # Portal registrations are written per orb. `.amp/services.yaml` is intentional
 # project configuration and stays tracked.
 .amp/portals/*
+
+# Local research files
+runs/
+traces/
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.gguf
+*.jsonl
+*.jsonl.gz
+*.sqlite*
